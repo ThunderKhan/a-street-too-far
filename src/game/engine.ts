@@ -59,7 +59,7 @@ function defaultProgress(): ProgressState {
   };
 }
 
-function loadProgress(): ProgressState {
+export function loadProgress(): ProgressState {
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (!raw) return defaultProgress();
@@ -504,10 +504,10 @@ export class GameEngine {
   private boundWheel: (e: WheelEvent) => void;
   private resizeObs: ResizeObserver | null = null;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, audio = new AudioEngine()) {
     this.container = container;
     this.progress = loadProgress();
-    this.audio = new AudioEngine();
+    this.audio = audio;
     this.audio.setVolumes(this.progress.audio);
     this.audio.setMuted(!!this.progress.audio.muted);
     this.brain = new CustomerBrain();

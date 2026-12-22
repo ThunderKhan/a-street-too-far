@@ -753,6 +753,13 @@ export class AudioEngine {
     this.tone(t + 0.12, 1560, 0.2, 0.02, 'sine');
   }
 
+  menuClick(): void {
+    if (!this.ctx) return;
+    const t=this.ctx.currentTime;
+    this.tone(t,392,.08,.044,"triangle");
+    this.tone(t+.055,587,.13,.028,"sine");
+  }
+
   speechBubble(): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;

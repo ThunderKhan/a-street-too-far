@@ -1,8 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { GameEngine } from './game/engine';
+import { AudioEngine } from './game/audio';
+import { GameEngine, loadProgress } from './game/engine';
 import { GameUI } from './ui/GameUI';
 
 export default function App() {
+  const [audio] = useState(()=>{
+    const sound = new AudioEngine();
+    const settings = loadProgress().audio;
+    sound.setVolumes(settings);
+    sound.setMuted(settings.muted);
+    return sound;
+  });
+  useEffect(()=>{
+    const unlock=()=>audio.init();
+    window.addEventListener("keydown",unlock,{once:true});
+    return ()=>{window.removeEventListener("keydown",unlock);audio.dispose()};
+  },[audio]);
   const hostRef = useRef<HTMLDivElement>(null);
   const [worldRequested, requestWorld] = useState(false);
   const [engine, setEngine] = useState<GameEngine | null>(null);
@@ -24,7 +37,7 @@ export default function App() {
         } catch { /* fall back to system fonts */ }
         await new Promise<void>((res) => requestAnimationFrame(() => res()));
         if (cancelled || !hostRef.current) return;
-        eng = new GameEngine(hostRef.current);
+        eng = new GameEngine(hostRef.current,audio);
         if (cancelled) { eng.dispose(); return; }
         const token = new URLSearchParams(window.location.search).get('c');
         if (token) eng.setIncomingChallengeToken(token);
@@ -39,10 +52,16 @@ export default function App() {
       cancelled = true;
       if (eng) eng.dispose();
     };
-  }, [worldRequested]);
+  }, [worldRequested,audio]);
 
   return (
-    <div className="game-root">
+    <div className="game-root" onPointerDownCapture={()=>audio.init()} onKeyDownCapture={()=>audio.init()}
+      onClickCapture={e=>{
+        if(e.target instanceof Element && e.target.closest('.ast-cover button, .ast-cover input[type=checkbox]')){
+          audio.init();
+          audio.menuClick();
+        }
+      }}>
       <div ref={hostRef} className="game-host" aria-label="A Street Too Far: interactive 3D neighbourhood" />
       {!error && <GameUI engine={engine} prepare={()=>requestWorld(true)} />}
       {error && (
