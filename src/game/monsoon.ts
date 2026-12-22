@@ -30,7 +30,7 @@ export function paving(night: {value:number}, lamps:THREE.Vector3[], color:strin
       float grain=mix(.5,grit(floor(p*67.)),1.-smoothstep(.012,.09,length(fwidth(p))));
       float closeup=1.-smoothstep(6.,27.,length(vViewPosition));
       float wear=patchNoise(p*.75)*.6+patchNoise(p*3.)*.3+grain*.1;
-      diffuseColor.rgb*=.77+.43*wear+(grain-.5)*closeup*.44;
+      diffuseColor.rgb*=.77+.43*wear+(grain-.5)*closeup*.23;
     `).replace('#include <opaque_fragment>',`
       float puddle=smoothstep(.48,.67,wear)*wet;
       vec3 ray=normalize(vViewPosition);
@@ -71,7 +71,7 @@ export class InkPass {
         float curve=abs(z(v+x)+z(v-x)-2.*d)+abs(z(v+y)+z(v-y)-2.*d);
         float line=smoothstep(.026,.14,curve/max(.0015,d));
         vec3 c=texture2D(picture,v).rgb;
-        c=mix(c,c*.095+vec3(.003,.005,.008),line*.81);
+        c=mix(c,c*.095+vec3(.003,.005,.008),line*.27);
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

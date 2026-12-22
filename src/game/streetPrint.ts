@@ -21,12 +21,14 @@ export function streetPrint(m:THREE.MeshLambertMaterial) {
       float stain=1.-smoothstep(.12,.82,paintPosition.y+.07*sin(uvWall.x*7.));
       float nearby=1.-smoothstep(12.,42.,length(vViewPosition));
       outgoingLight*=1.-nearby*(1.-n.y)*(.17*max(line.x,line.y)+.27*stain);
-      float faceTone = dot(outgoingLight, vec3(.2126,.7152,.0722));
-      float inkL = sqrt(max(faceTone, .0001));
-      float band = floor(inkL * 7.0 + .5) / 7.0;
-      outgoingLight *= mix(1.0, clamp(band*band/max(.015,faceTone), .73, 1.18), .54);
-      float profile = abs(dot(normalize(normal),normalize(vViewPosition)));
-      outgoingLight = mix(outgoingLight * vec3(.47,.55,.59),outgoingLight,smoothstep(.025,.14,profile));
+      // Fine aggregate in the plaster with darker runoff below floor bands.
+      vec2 cell=floor(uvWall*51.);
+      vec3 hash=fract(cell.xyx*vec3(.1031,.103,.0973));
+      hash+=dot(hash,hash.yzx+33.33);
+      float grit=fract((hash.x+hash.y)*hash.z)-.5;
+      float drip=sin(uvWall.x*17.)*.3+sin(uvWall.x*6.)*.24;
+      float runoff=smoothstep(.72,1.,fract((paintPosition.y+.1)/3.03));
+      outgoingLight*=1.+nearby*(1.-n.y)*(.105*grit-.23*runoff*(1.+drip));
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey=()=>'astf-street-print-v2'; return m;

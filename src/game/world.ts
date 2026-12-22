@@ -123,7 +123,7 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
   let activeDir = dayDir.clone();
   let isNight = false;
 
-  const sun = new THREE.DirectionalLight('#ffead4', 2.7);
+  const sun = new THREE.DirectionalLight('#ffdbb5', 2.7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -44;
@@ -140,7 +140,7 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
   scene.add(hemi);
   const ambient = new THREE.AmbientLight('#f5efdf', 0.26);
   scene.add(ambient);
-  scene.fog = new THREE.Fog('#bccecd', 68, 278);
+  scene.fog = new THREE.Fog('#c4cdd4', 24, 182);
 
   const rnd = mulberry32(4451);
   const cloudMat = new THREE.MeshBasicMaterial({ color: '#fff8e9', transparent: true, opacity: 0.9, depthWrite: false, fog: false, toneMapped: false });
@@ -524,16 +524,16 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
       cloudMat.opacity = 0.55;
     } else {
       activeDir.copy(dayDir);
-      sun.color.set('#ffead4');
+      sun.color.set('#ffdbb5');
       sun.intensity = 2.7;
       hemi.color.set('#b8d9ff');
       hemi.groundColor.set('#aab2a2');
       hemi.intensity = 1.18;
       ambient.color.set('#f5efdf');
       ambient.intensity = 0.26;
-      (scene.fog as THREE.Fog).color.set('#bccecd');
-      (scene.fog as THREE.Fog).near = 68;
-      (scene.fog as THREE.Fog).far = 278;
+      (scene.fog as THREE.Fog).color.set('#c4cdd4');
+      (scene.fog as THREE.Fog).near = 24;
+      (scene.fog as THREE.Fog).far = 182;
       skyUniforms.topColor.value.set('#4599cf');
       skyUniforms.horizonColor.value.set('#c4e4e8');
       skyUniforms.bottomColor.value.set('#a7ac9f');

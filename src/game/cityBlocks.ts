@@ -73,6 +73,18 @@ export function buildCityBlocks(scene:THREE.Scene,env:Env) {
       }
       add(0,3.04*k+.06,0,w+.18,.10,d+.17,'#817c6c');
     }
+    // Small projecting balconies with separate rails, brackets and drainpipes.
+    if(f.floors>1){
+      const span=w*.63;
+      add(0,3.13,front+.39,span,.16,.82,'#b9ada0');
+      for(const y of [3.32,3.98])add(0,y,front+.76,span,.045,.045,ink);
+      for(let i=0;i<=10;i++)add(span*(i/10-.5),3.64,front+.76,.035,.70,.035,ink);
+      for(const side of [-1,1]){
+        add(side*span*.5,3.98,front+.41,.045,.045,.72,ink);
+        add(side*span*.39,2.98,front+.24,.11,.18,.43,ink);
+      }
+      add(-w*.46,height*.5,front+.115,.095,height,.10,'#695f51');
+    }
     add(0,1.40,front+.12,w-.55,2.44,.13,ink);
     add(0,1.40,front+.20,w-.73,2.24,.13,f.accent);
     // Leave the generated target gate paint visible: art goes on the neighboring display, not over the clue.

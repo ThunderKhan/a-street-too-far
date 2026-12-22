@@ -2543,12 +2543,13 @@ export class GameEngine {
     const fx = Math.sin(v.heading); const fz = Math.cos(v.heading);
     const lookAhead = this.phase === 'playing' ? clamp(1.4 + Math.abs(v.speed) * 0.15, 1.4, 3.0) : 1.4;
     const elev = this.cameraMode === 'elevated';
-    const dist = elev ? 16.5 * this.orbitZoom : 5.65 * this.orbitZoom;
+    const dist = elev ? 16.5 * this.orbitZoom : 5.15 * this.orbitZoom;
     const height = elev ? 13.2 + this.orbitPitch * 2.4 : 2.55 + this.orbitPitch * 2.55;
     const lookY = elev ? 0.75 : 1.53;
     outLook.set(v.x + fx * lookAhead, lookY, v.z + fz * lookAhead);
-    const px = v.x - Math.sin(a) * dist;
-    const pz = v.z - Math.cos(a) * dist;
+    const shoulder = elev || this.role==='customer' ? 0 : .86;
+    const px = v.x - Math.sin(a) * dist + Math.cos(a)*shoulder;
+    const pz = v.z - Math.cos(a) * dist - Math.sin(a)*shoulder;
     return new THREE.Vector3(px, height, pz);
   }
 

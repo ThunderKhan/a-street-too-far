@@ -1,3 +1,4 @@
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { streetPrint } from './streetPrint';
 import * as THREE from 'three';
 import { glowTexture, softDiscTexture, steamTexture, textPlate, dustTexture } from './tex';
@@ -570,9 +571,9 @@ interface ScooterBase {
   fork: THREE.Group;
   frontWheel: THREE.Group;
   rearWheel: THREE.Group;
-  bodyMat: THREE.MeshLambertMaterial;
-  panelMat: THREE.MeshLambertMaterial;
-  accentMat: THREE.MeshLambertMaterial;
+  bodyMat: THREE.MeshStandardMaterial;
+  panelMat: THREE.MeshStandardMaterial;
+  accentMat: THREE.MeshStandardMaterial;
   tailMat: THREE.MeshBasicMaterial;
   headMat: THREE.MeshBasicMaterial;
   tailGlowMat: THREE.MeshBasicMaterial;
@@ -581,10 +582,10 @@ interface ScooterBase {
 
 function buildScooterBase(paint: ScooterPaint): ScooterBase {
   const bob = new THREE.Group();
-  const bodyMat = uniqueLam(paint.body);
-  const panelMat = uniqueLam(paint.panel);
-  const accentMat = uniqueLam(paint.accent);
-  const chrome = lam('#c9c3b7');
+  const bodyMat = new THREE.MeshStandardMaterial({color:paint.body,roughness:.31,metalness:.14});
+  const panelMat = new THREE.MeshStandardMaterial({color:paint.panel,roughness:.31,metalness:.14});
+  const accentMat = new THREE.MeshStandardMaterial({color:paint.accent,roughness:.31,metalness:.14});
+  const chrome = new THREE.MeshPhongMaterial({color:0xaeb7ba,specular:0xffffff,shininess:45});
   const tireMat = lam('#211f1e');
   const dark = lam('#2c2c2c');
   const seatMat = lam('#4a3125');
@@ -595,7 +596,12 @@ function buildScooterBase(paint: ScooterPaint): ScooterBase {
   // rear wheel
   const makeWheel = (radius: number, width: number) => {
     const w = new THREE.Group();
-    addMesh(w, GEO.cyl, tireMat, 0, 0, 0, radius, width, radius, 0, 0, Math.PI / 2, true);
+    const rubber = new THREE.MeshStandardMaterial({color:0x242426,roughness:.88});
+    const tyre = new THREE.TorusGeometry(radius-width*.62,width*.62,14,40);
+    addMesh(w,tyre,rubber,0,0,0,1,1,1,0,Math.PI/2);
+    const rim = new THREE.TorusGeometry(radius*.54,.015,8,32);
+    addMesh(w,rim,chrome,0,0,0,1,1,1,0,Math.PI/2);
+    addMesh(w,GEO.cyl,tireMat,0,0,0,radius*.62,width*.72,radius*.62,0,0,Math.PI/2);
     addMesh(w, GEO.cyl, chrome, 0, 0, 0, radius * 0.52, width + 0.012, radius * 0.52, 0, 0, Math.PI / 2, false);
     addMesh(w, GEO.cyl, dark, 0, 0, 0, radius * 0.2, width + 0.03, radius * 0.2, 0, 0, Math.PI / 2, false);
     for (let i = 0; i < 5; i++) addMesh(w, GEO.box, chrome, 0, 0, 0, width * 0.5, radius * 0.92, 0.025, (i * Math.PI) / 5, 0, 0, false);
@@ -707,6 +713,46 @@ export interface VehicleRig {
   setRiderLook(look:{jacket?:string;skin?:string;helmet?:string;bag?:string}):void;
 }
 
+function finishScooter(base:ScooterBase,rider:RiderRig){
+  // Preserve animation pivots and wardrobe material references. Round in metres
+  // before applying the original transform so narrow panels keep an even bevel.
+  const oval = new THREE.SphereGeometry(1,28,18);
+  const tube = new THREE.CylinderGeometry(1,1,1,24);
+  const cloth = new THREE.LatheGeometry([
+    [.05,-.5],[.83,-.49],[.97,-.39],[.92,-.15],[.94,.04],
+    [.86,.3],[.79,.42],[.64,.48],[.05,.5]
+  ].map(([x,y])=>new THREE.Vector2(x,y)),20);
+  base.bob.traverse(node=>{
+    if(!(node instanceof THREE.Mesh))return;
+    const {x,y,z}=node.scale;
+    const thin=Math.min(x,y,z);
+    if(node.geometry===GEO.box && thin>.026){
+      const radius=Math.min(.085,thin*.36);
+      node.geometry=new RoundedBoxGeometry(x,y,z,2,radius).scale(1/x,1/y,1/z);
+    }else if(node.geometry===GEO.sph)node.geometry=oval;
+    else if(node.geometry===GEO.cyl)node.geometry=tube;
+    else if(node.geometry===GEO.cylTap)node.geometry=cloth;
+    if(node.material instanceof THREE.MeshLambertMaterial && node.material.flatShading){
+      // Shared scenery materials must retain their own shading.
+      if(Object.values(rider.wardrobe??{}).includes(node.material))node.material.flatShading=false;
+      else {node.material=node.material.clone();node.material.flatShading=false;}
+    }
+  });
+  // Rolled enamel side cowls and polished trim following the rear wheel arch.
+  for(const side of [-1,1]){
+    addMesh(base.bob,oval,base.bodyMat,.20*side,.585,-.355,.128,.205,.46);
+    const rail=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(.17*side,.62,-.84),new THREE.Vector3(.30*side,.65,-.64),
+      new THREE.Vector3(.33*side,.64,-.36),new THREE.Vector3(.28*side,.56,.02)]);
+    addMesh(base.bob,new THREE.TubeGeometry(rail,24,.012,8,false),
+      new THREE.MeshPhongMaterial({color:0xdce3dd,shininess:65}));
+  }
+  if(rider.backpack){
+    rider.backpack.scale.set(.88,.84,.94);
+    rider.backpack.position.y-=.045;
+  }
+}
+
 export function createDeliveryVehicle(paint: ScooterPaint): VehicleRig {
   const root = new THREE.Group();
   root.name = 'daak_scooter';
@@ -716,6 +762,7 @@ export function createDeliveryVehicle(paint: ScooterPaint): VehicleRig {
   lean.add(base.bob);
   const rider = buildSeatedRider(paint, true);
   base.bob.add(rider.group);
+  finishScooter(base,rider);
   addBlobShadow(root, 1.06, 2.15, 0.036, 0.62);
   // tiny headlight glow visible in golden hour / night
   const glowMat = new THREE.MeshBasicMaterial({ map: glowTexture('rgba(255,240,190,0.75)', 'rgba(255,220,150,0)'), transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -752,6 +799,7 @@ export function createNpcScooter(paint: ScooterPaint, kind = 'student'): THREE.G
   const look = lookFor(kind);
   const rider = buildSeatedRider(paint, false, { skin: look.skin, hair: look.hair, top: look.top, bottom: look.bottom, accent: look.accent });
   base.bob.add(rider.group);
+  finishScooter(base,rider);
   addBlobShadow(root, 1.05, 2.1, 0.036, 0.55);
   void rider;
   return root;
