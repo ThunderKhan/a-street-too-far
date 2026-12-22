@@ -1,3 +1,4 @@
+import {model,batchArchitecture} from './models';
 import { paving, drizzle } from './monsoon';
 import { batchStreetProps } from './streetPrint';
 import { buildCityBlocks } from './cityBlocks';
@@ -379,8 +380,6 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
     ['south_road', 2, 0.5, -1], ['south_road', 4, 0.35, 1], ['north_road', 1, 0.5, 1], ['market_lane', 1, 0.5, 1],
     ['hub_access', 1, 0.5, 2],
   ];
-  const poleMat = lam('#59605f');
-  const lampBulbMat = basicMat('#fff0c4');
   const poolTex = getPoolTex();
   for (const [roadId, seg, t, side] of lampSpecs) {
     const pos = shoulder(roadId, seg, t, side, 0.95);
@@ -389,12 +388,7 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
     // local +Z points toward the road centre
     g.rotation.y = Math.atan2(-pos.nx, -pos.nz);
     scene.add(g);
-    addMesh(g, GEO.cyl, poleMat, 0, 2.7, 0, 0.085, 5.4, 0.085, 0, 0, 0, true);
-    addMesh(g, GEO.cylTap, lam('#6e7574'), 0, 0.25, 0, 0.2, 0.5, 0.2, 0, 0, 0, false);
-    addMesh(g, GEO.cyl, poleMat, 0, 5.35, 0.56, 0.055, 1.4, 0.055, 1.38, 0, 0, true);
-    addBox(g, lam('#4e5555'), 0, 5.16, 1.3, 0.44, 0.16, 0.68, 0, 0, 0, true);
-    addMesh(g, GEO.sph, lampBulbMat, 0, 5.06, 1.32, 0.11, 0.06, 0.2, 0, 0, 0, false);
-    addMesh(g, GEO.cyl, lam('#6b4f3b'), 0, 0.68, 0, 0.1, 0.1, 0.1, 0, 0, 0, false);
+    g.add(model('streetLamp'));
     // night-only glow and pool of light on the road
     const gp = shoulder(roadId, seg, t, side, 0.95 - 1.3);
     lamps.push(new THREE.Vector3(gp.x,5.05,gp.z));
@@ -609,6 +603,7 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
     ...env.steam.map(s=>s.sprite),...env.parcels]);
   if(env.barrier)animated.add(env.barrier);
   batchStreetProps(scene,animated);
+  batchArchitecture(scene);
   setProgress(0);
   update(0, 0, HUB.spawn.x, HUB.spawn.z);
 

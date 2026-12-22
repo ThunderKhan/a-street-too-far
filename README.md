@@ -15,7 +15,7 @@ Open the localhost address printed by Vite. Don't double-click the source `index
 
 ## The two sides of the call
 
-- **Rider:** start a shift, collect at the depot, compare landmarks and deliver. Use WASD/arrows to drive, E to interact, Q for the phone, M for the map, V for camera, Space to brake, R to recover and Escape for the menu. The receipt compares the actual ride with the legal road reference.
+- **Rider:** start a shift, collect at the depot, compare landmarks and deliver. Use WASD/arrows to drive, E to interact, Q for the phone, M for the map, V to cycle cameras (Z chase, X first person, B overhead), Space to brake, R to recover and Escape for the menu. The receipt compares the actual ride with the legal road reference.
 - **Resident:** give a courier useful observations about your entrance, correct a wrong turn and receive your delivery.
 - **Play together:** two people can share a keyboard. The rider drives normally; the resident can choose a specific clue with 1–3 or step outside and wave with 4. This is local, simultaneous play. A challenge link is for replaying a friend's puzzle asynchronously, not for joining a live internet lobby.
 

@@ -6,10 +6,14 @@ export function ClueConsent(){
   if(location.protocol==="file:")return <p className="ast-role-note">Offline edition · Local clues</p>;
   return <label className="ast-live-choice"><input type="checkbox" checked={on} onChange={e=>{const next=e.currentTarget.checked;setLiveCluesEnabled(next);setOn(next);}}/><span><b>Enable live AI clues</b><small>{on?'Only describe things in the game. Your clues may be sent to the configured AI service.':'Off by default. Local directions work without a connection.'}</small></span></label>;
 }
-const views=[['third','Chase'],['first','First'],['bird','Overhead']] as const;
 export function StreetTools({engine}:{engine:GameEngine}){
-  const role=engine.roleView();
-  return <div className="ast-toolbar" role="group" aria-label="Camera and pause controls"><span className="ast-cam-label">VIEW</span>{views.map(([id,label])=><button key={id} type="button" onClick={()=>engine.setCameraView(id)} aria-label={id==='first'?'First-person camera':id==='third'?'Third-person chase camera':'Overhead camera'} aria-pressed={role.camera===id} title={id==='first'?'First person':id==='third'?'Third person':'Overhead'}>{label}</button>)}<button className="ast-pause" onClick={()=>engine.pauseGame()} aria-label="Pause game">Ⅱ</button></div>;
+  const view=engine.roleView().camera;
+  return <div className="ast-toolbar" role="group" aria-label="Shift controls" data-camera={view}>
+    <button className="cycle-camera" onClick={()=>engine.toggleCameraMode()} aria-label="Cycle camera" aria-keyshortcuts="V" title="Cycle camera (V)">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>
+    </button>
+    <button className="ast-pause" onClick={()=>engine.pauseGame()} aria-label="Pause game" aria-keyshortcuts="Escape"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style={{margin:"auto"}}><path d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg></button>
+  </div>;
 }
 export function CustomerConsole({engine,pending}:{engine:GameEngine;pending:boolean}){
   const role=engine.roleView(),[clue,setClue]=useState(''),[folded,fold]=useState(false),[last,setLast]=useState('');const input=useRef<HTMLInputElement>(null),stage=role.stage;

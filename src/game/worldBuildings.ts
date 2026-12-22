@@ -1,3 +1,4 @@
+import {model} from './models';
 import * as THREE from 'three';
 import { PLACEMENTS, SPECIALS, placeAt, hashString, type Placement } from './worldData';
 import {
@@ -579,11 +580,9 @@ export function createStandardBuilding(def: BDef, env: Env): THREE.Group {
     const y=plinth+level*fh;
     addBox(rear,trimMat,0,y+.08,d/2+.04,w,.15,.12);
     for(const x of [-w*.24,w*.16]){
-      addBox(rear,pipe,x,y+1.64,d/2+.04,1.39,1.32,.10);
-      addBox(rear,lam('#345462'),x,y+1.64,d/2+.10,1.21,1.16,.04);
-      addBox(rear,pipe,x,y+1.64,d/2+.14,.055,1.18,.05);
-      addBox(rear,trimMat,x,y+.94,d/2+.12,1.55,.10,.24);
-      addBox(rear,trimMat,x,y+2.36,d/2+.19,1.61,.09,.43);
+      const windowFrame=model('alleyWindow');
+      windowFrame.position.set(x,y+1.64,d/2);
+      rear.add(windowFrame);
     }
   }
   // side windows on the side walls

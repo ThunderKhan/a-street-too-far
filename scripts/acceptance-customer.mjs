@@ -10,7 +10,7 @@ const html=bundle.find(a=>a.fileName==='index.html');assert.ok(html&&html.type==
 console.log('Bundle ready. Launching browser.');
 const srv=createServer(async(req,res)=>{if(req.url?.startsWith('/api/customer')){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,live:false,provider:null}));}
 const file=new URL(req.url,'http://127.0.0.1').pathname;
-if(file!=='/'){if(/^\/(art|assets)\/[a-z0-9_.-]+$/i.test(file)){try{let buf=await readFile(path.join('public',file));res.writeHead(200,{'Content-Type':file.endsWith('.webp')?'image/webp':'image/png'});return res.end(buf);}catch{}}res.writeHead(404);return res.end();}
+if(file!=='/'){if(/^\/(art|assets)\/[a-z0-9_.-]+$/i.test(file)){try{let buf=await readFile(path.join('public',file));res.writeHead(200,{'Content-Type':file.endsWith('.glb')?'model/gltf-binary':file.endsWith('.webp')?'image/webp':'image/png'});return res.end(buf);}catch{}}res.writeHead(404);return res.end();}
 res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html.source);});
 await new Promise(r=>srv.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+srv.address().port;let browser, page;
@@ -27,8 +27,9 @@ try {
  const consoleBox=page.getByRole('region',{name:'Customer dispatch'});
  await consoleBox.waitFor();console.log('Customer spawned in the 3D neighbourhood.');
  if(process.env.ASTF_CUSTOMER_CAPTURE){await page.screenshot({path:process.env.ASTF_CUSTOMER_CAPTURE,timeout:90000});console.log('Customer gameplay frame saved.');}
- for(const name of ['First-person camera','Overhead camera','Third-person chase camera']){
-  const b=page.getByRole('button',{name});await b.dispatchEvent('click');assert.equal(await b.getAttribute('aria-pressed'),'true');
+ for(const [key,view] of [['v','first'],['v','bird'],['v','third'],['b','bird'],['x','first'],['z','third']]){
+  await page.keyboard.press(key);
+  await page.locator('.ast-toolbar[data-camera="'+view+'"]').waitFor();
  }
  await page.getByRole('button',{name:'Pause game'}).dispatchEvent('click');await page.getByText(/shift paused/i).waitFor();
  await page.getByRole('button',{name:/resume shift/i}).dispatchEvent('click');console.log('Three views, pause/resume verified.');

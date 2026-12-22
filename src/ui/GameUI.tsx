@@ -82,7 +82,7 @@ function SettingsBody({ engine, snapshot, onClose, showClose = true }: { engine:
             <div><kbd>Shift</kbd> <span>boost</span> · <kbd>H</kbd> <span>horn</span> · <kbd>R</kbd> <span>recover</span></div>
             <div><kbd>Q</kbd> <span>phone</span> · <kbd>E</kbd> <span>parcel / deliver</span> · <kbd>F</kbd> <span>wave</span></div>
             <div><kbd>M</kbd> <span>map</span> · <kbd>V</kbd> <span>camera</span> · <kbd>C</kbd> <span>recenter</span> · <kbd>Esc</kbd> <span>pause</span></div>
-            <div className="control-note">Drag to look around; scroll to zoom. Switch camera from the View controls at any time.</div>
+            <div className="control-note">Drag to look around; scroll to zoom. V cycles views. Z chase · X first person · B overhead.</div>
           </div>
         </section>
       </div>
@@ -258,7 +258,7 @@ function Hud({ engine, snapshot, touch }: { engine: GameEngine; snapshot: GameSn
         </div>
         {!touch && (
           <div className="key-hints" hidden={snapshot.player.speedNorm > .05}>
-            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</span><span><kbd>Space</kbd> skid</span><span><kbd>H</kbd> horn</span><span><kbd>Q</kbd> phone</span><span><kbd>E</kbd> interact</span><span><kbd>M</kbd> map</span>
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</span><span><kbd>Space</kbd> skid</span><span><kbd>V</kbd> camera</span><span><kbd>H</kbd> horn</span><span><kbd>Q</kbd> phone</span><span><kbd>E</kbd> interact</span><span><kbd>M</kbd> map</span>
           </div>
         )}
       </div>

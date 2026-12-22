@@ -1,3 +1,4 @@
+import {loadModels} from './game/models';
 import { useEffect, useRef, useState } from 'react';
 import { AudioEngine } from './game/audio';
 import { GameEngine, loadProgress } from './game/engine';
@@ -37,6 +38,8 @@ export default function App() {
         } catch { /* fall back to system fonts */ }
         await new Promise<void>((res) => requestAnimationFrame(() => res()));
         if (cancelled || !hostRef.current) return;
+        await loadModels();
+        if (cancelled || !hostRef.current) return;
         eng = new GameEngine(hostRef.current,audio);
         if (cancelled) { eng.dispose(); return; }
         const token = new URLSearchParams(window.location.search).get('c');
@@ -68,7 +71,7 @@ export default function App() {
         <div className="boot-screen">
           <div className="boot-kicker">DAAK · Shanti Nagar</div>
           <h1 className="boot-title">The street<br/><span>couldn’t open.</span></h1>
-          <p className="boot-line">This game needs WebGL 2. Turn on hardware acceleration in your browser, then reload.</p>
+          <p className="boot-line">Check your connection and WebGL 2 support, then retry.</p>
           <div className="ast-cta-row"><button className="ast-play" onClick={()=>window.location.reload()}>Try again</button><button className="ast-textlink" onClick={()=>{setError(null);requestWorld(false);}}>Back to menu</button></div>
           <p className="boot-line" style={{ opacity: 0.6, fontSize: '0.75rem', marginTop: '0.6rem' }}>{error}</p>
         </div>

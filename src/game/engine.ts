@@ -1284,7 +1284,7 @@ export class GameEngine {
 
   private spawnCustomerForMission(m: RuntimeMission): void {
     if (m.customerRig) this.scene.remove(m.customerRig.root);
-    const rig = createHuman({ kind: m.customer.profile, look:this.role==='customer'?{...m.customer.look,top:UNIFORMS[this.character.avatar].jacket}:m.customer.look });
+    const rig = createHuman({ asset:'resident_'+m.customer.id, kind: m.customer.profile, look:this.role==='customer'?{...m.customer.look,top:UNIFORMS[this.character.avatar].jacket}:m.customer.look });
     const p = m.place;
     m.customerPos = { ...p.homeSpot };
     m.customerFrom = { ...p.homeSpot };
@@ -1300,7 +1300,7 @@ export class GameEngine {
 
   private spawnDecoyForM1(m: RuntimeMission): void {
     const dec = PLACE_FACTS.place_blue_gate_14;
-    const rig = createHuman({ kind: 'aunty', look: { ...CUSTOMERS.mrs_verma.look, top: '#7e9f83', bottom: '#b26d45', accessory: 'bindi' } });
+    const rig = createHuman({ asset:'neighbour', kind: 'aunty', look: { ...CUSTOMERS.mrs_verma.look, top: '#7e9f83', bottom: '#b26d45', accessory: 'bindi' } });
     rig.root.position.set(dec.homeSpot.x, PED_Y, dec.homeSpot.z);
     rig.root.rotation.y = Math.atan2(dec.standSpot.x - dec.homeSpot.x, dec.standSpot.z - dec.homeSpot.z);
     rig.root.scale.setScalar(0.92);
@@ -1349,7 +1349,7 @@ export class GameEngine {
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
     if (this.typing) return;
     const code = e.code;
-    const handled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyH', 'KeyQ', 'KeyE', 'KeyF', 'KeyM', 'KeyV', 'KeyC', 'KeyR', 'Escape', 'Enter'];
+    const handled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyH', 'KeyQ', 'KeyE', 'KeyF', 'KeyM', 'KeyV', 'KeyZ', 'KeyX', 'KeyB', 'KeyC', 'KeyR', 'Escape', 'Enter'];
     if (!handled.includes(code)) return;
     if (this.phase !== 'title') e.preventDefault();
     if (code === 'Escape') {
@@ -1375,6 +1375,9 @@ export class GameEngine {
       case 'KeyE': this.interact(); break;
       case 'KeyF': this.wave(); break;
       case 'KeyM': this.toggleMap(); break;
+      case 'KeyZ': this.setCameraView('third'); break;
+      case 'KeyX': this.setCameraView('first'); break;
+      case 'KeyB': this.setCameraView('bird'); break;
       case 'KeyV': this.toggleCameraMode(); break;
       case 'KeyC': this.recenterCamera(); break;
       case 'KeyR': this.recoverVehicle(); break;

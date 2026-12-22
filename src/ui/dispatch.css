@@ -126,3 +126,13 @@
 .crew .ast-secondary-links button{color:#ccdce2;border:0}
 .crew :focus-visible{outline:2px solid #ffca7f;outline-offset:2px}
 @media(max-width:550px){.crew .ast-profile{display:grid;grid-template-columns:1fr;gap:12px}.crew .ast-seat span{font-size:14px}.crew .ast-seat small{font-size:10px}.crew .ast-avatars{gap:10px}}
+
+.ast-toolbar .cycle-camera{display:none}
+.ast-toolbar .ast-pause{border:0;font:700 17px/1 sans-serif}
+@media(pointer:fine) and (min-width:651px){
+ .ast-toolbar{top:12px;left:calc(50% + 87px);transform:none;padding:0}
+ .hud:not(.hud-touch) .hud-top-center{top:12px}
+}
+@media(any-pointer:coarse),(max-width:650px){
+ .ast-toolbar .cycle-camera{display:grid;place-items:center}
+}

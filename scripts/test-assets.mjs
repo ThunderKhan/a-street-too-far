@@ -16,3 +16,20 @@ test('all four credited graphics ship as decodable-format originals or derivativ
     }
   }
 });
+
+test('editable GLBs preserve gameplay pivots and labels',async()=>{
+  for(const [file,required] of Object.entries({
+    courier:['courier','frontWheel','rearWheel','fork','lean','torso','armR','head','beam','tailGlowMat','jacket','bag'],
+    street:['rickshaw','motorbike','cow','brownDog','creamDog'],
+    trees:['neem','banyan','ashoka','fruit','gulmohar'],
+    people:['neighbour','resident_mrs_verma','ped_chaiwala'],
+    traffic:['scooter'],architecture:['streetLamp','alleyWindow']
+  })){
+    const data=await readFile(new URL('../public/assets/'+file+'.glb',import.meta.url));
+    assert.equal(data.toString('ascii',0,4),'glTF');
+    assert.equal(data.readUInt32LE(8),data.length);
+    const model=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
+    const names=new Set([...model.nodes,...model.materials].map(item=>item.name));
+    for(const name of required)assert.ok(names.has(name),file+' needs '+name);
+  }
+});
