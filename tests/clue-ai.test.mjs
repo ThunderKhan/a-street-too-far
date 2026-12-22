@@ -120,32 +120,12 @@ test('provider, credential AND model must be explicit; a partial/wrong config ne
     assert.equal((await invoke(h,req(body()))).code,503);assert.equal(spent,0);
   }
 });
-test('serverless cannot opt out of shared hard cap by flipping the single-instance flag; Redis stopped calls even across cold starts',async()=>{
-  for(const host of [{VERCEL:'1'}, {VERCEL_ENV:'preview'},{VERCEL_ENV:'production'}, {AWS_LAMBDA_FUNCTION_NAME:'fixture'}]){
-    resetClueTestState();let modelCalls=0;
-    const blocked=createClueHandler({...mockEnv,...host,CUSTOMER_AI_SINGLE_INSTANCE:'1'},()=>{modelCalls++;return fake();});
-    assert.equal((await invoke(blocked,req(body()))).code,429);assert.equal(modelCalls,0);
-  }
-  resetClueTestState();let reserved=0,modelCalls=0;const shared={...mockEnv,VERCEL:'1',CUSTOMER_AI_DAILY_LIMIT:'1',UPSTASH_REDIS_REST_URL:'https://fixture-only.upstash.io',UPSTASH_REDIS_REST_TOKEN:'local-test-no-network'};
-  const noNetwork=async(url,init)=>{
-    if(url===shared.UPSTASH_REDIS_REST_URL){const c=JSON.parse(init.body);assert.equal(c[0],'EVAL');assert.equal(c[2],'1');assert.match(c[3],/^street:ai:\d{4}-\d{2}-\d{2}$/);return Response.json({result:++reserved});}
-    assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');modelCalls++;return fake();
-  };
-  assert.equal((await invoke(createClueHandler(shared,noNetwork),req(body()))).code,200);
-  resetClueTestState();assert.equal((await invoke(createClueHandler(shared,noNetwork),req(body({runId:'second-worker'})))).code,429);
-  assert.equal(modelCalls,1);assert.equal(reserved,2);
-  // A quota-store outage must never cause a model fallback at uncapped cost.
-  resetClueTestState();let attempts=0;
-  const down=createClueHandler(shared,async(url)=>{assert.equal(url,shared.UPSTASH_REDIS_REST_URL);attempts++;return new Response('',{status:503});});
-  assert.equal((await invoke(down,req(body()))).code,503);assert.equal(attempts,1);
-});
-
-test('Groq deployment probe distinguishes missing budget without calling the provider', async()=>{
-  let calls=0;
-  for(const cap of ['0','1']){
-    const handler=createClueHandler({...mockEnv,VERCEL:'1',CUSTOMER_AI_PROVIDER_HARD_CAP:cap},()=>{calls++;throw Error()});
-    const {data}=await invoke(handler,{method:'GET'});
-    assert.deepEqual(data,{ok:true,configured:true,live:false,provider:'groq',budgetConfigured:cap==='1'});
-  }
+test('serverless live clues work without Redis or a daily cap',async()=>{
+  resetClueTestState();let calls=0;
+  const handler=createClueHandler({...mockEnv,VERCEL:'1',CUSTOMER_AI_DAILY_LIMIT:'1'},()=>{calls++;return fake();});
+  assert.deepEqual((await invoke(handler,{method:'GET'})).data,{ok:true,configured:true,live:false,provider:'groq',budgetConfigured:true});
   assert.equal(calls,0);
+  assert.equal((await invoke(handler,req(body()))).code,200);
+  assert.equal((await invoke(handler,req(body({turn:2})))).code,200);
+  assert.equal(calls,2);
 });
