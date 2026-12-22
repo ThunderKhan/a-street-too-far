@@ -3,6 +3,7 @@ import type { GameEngine } from '../game/engine';
 import { liveCluesEnabled, setLiveCluesEnabled } from '../game/roleAI';
 export function ClueConsent(){
   const [on,setOn]=useState(()=>liveCluesEnabled());
+  if(location.protocol==="file:")return <p className="ast-role-note">Offline edition · Local clues</p>;
   return <label className="ast-live-choice"><input type="checkbox" checked={on} onChange={e=>{const next=e.currentTarget.checked;setLiveCluesEnabled(next);setOn(next);}}/><span><b>Enable live AI clues</b><small>{on?'Only describe things in the game. Your clues may be sent to the configured AI service.':'Off by default. Local directions work without a connection.'}</small></span></label>;
 }
 const views=[['third','Chase'],['first','First'],['bird','Overhead']] as const;

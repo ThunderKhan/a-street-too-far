@@ -1,8 +1,9 @@
+import { paving, drizzle } from './monsoon';
 import { batchStreetProps } from './streetPrint';
 import { buildCityBlocks } from './cityBlocks';
 import * as THREE from 'three';
 import {
-  ROADS, SPECIALS, ROAD_FEATURES, HUB, ROAD_BY_ID, roadFrame, mulberry32,
+  ROADS, SPECIALS, ROAD_FEATURES, CHAI_STALL, HUB, ROAD_BY_ID, roadFrame, mulberry32,
   type Road,
 } from './worldData';
 import {
@@ -71,6 +72,11 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
   const nightGroup = new THREE.Group();
   nightGroup.visible = false;
   scene.add(nightGroup);
+  const wet={value:0};
+  const lamps=[new THREE.Vector3(CHAI_STALL.x,2.4,CHAI_STALL.z)];
+  const nearestLamps=Array.from({length:4},()=>new THREE.Vector3());
+  const rain=window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : drizzle(nightGroup);
+  const mainRoad=paving(wet,nearestLamps,'#484e58'), lane=paving(wet,nearestLamps,'#605e59');
   const env: Env = {
     scene, windows: [], cloths: [], trees: [], steam: [], flags: [], parcels: [],
     nightGroup, barrier: null, blockers: [], glassMat, nightWindowsMat,
@@ -187,10 +193,10 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
   scene.add(ground);
 
   // dusty verges / paving patches around the hub and market
-  addBox(scene, lam('#b58f66'), HUB.yard.x1 + 7.0, -0.03, HUB.yard.z1 + 6.8, 22, 0.045, 18, 0, 0.05, 0, false, true);
+  addBox(scene, paving(wet,nearestLamps,'#91816e'), HUB.yard.x1 + 7.0, -0.03, HUB.yard.z1 + 6.8, 22, 0.045, 18, 0, 0.05, 0, false, true);
 
   for (const road of ROADS) {
-    const mat = lam(road.kind === 'main' ? '#424751' : '#565751');
+    const mat = road.kind === 'main' ? mainRoad : lane;
     for (let i = 0; i < road.points.length - 1; i++) {
       const a = road.points[i];
       const b = road.points[i + 1];
@@ -198,6 +204,14 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
       if (len < 0.1) continue;
       const ang = roadAngle(road, i);
       addBox(scene, mat, (a.x + b.x) / 2, -0.025, (a.z + b.z) / 2, road.width, 0.05, len + 0.3, 0, ang, 0, false, true);
+      // Broken kerb paint stops before junctions and never changes the road mesh.
+      if(len>6 && road.kind==='main'){
+        for(const side of [-1,1]){
+          const offset=side*(road.width*.5-.23);
+          addBox(scene,lam('#d1c8af'),(a.x+b.x)/2+Math.cos(ang)*offset,.008,
+            (a.z+b.z)/2-Math.sin(ang)*offset,.092,.012,len-5,0,ang,0,false,true);
+        }
+      }
       // dusty worn shoulders on the narrower lanes
       if (road.kind === 'lane') {
         for (const s of [-1, 1]) {
@@ -269,7 +283,7 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
   // hub yard: concrete pad, parking bay lines, worn DAAK stencil
   {
     const y = HUB.yard;
-    addBox(scene, lam('#ac9a83'), (y.x1 + y.x2) / 2, 0.0, (y.z1 + y.z2) / 2, y.x2 - y.x1, 0.052, y.z2 - y.z1, 0, 0, 0, false, true);
+    addBox(scene, paving(wet,nearestLamps,'#998b7b'), (y.x1 + y.x2) / 2, 0.0, (y.z1 + y.z2) / 2, y.x2 - y.x1, 0.052, y.z2 - y.z1, 0, 0, 0, false, true);
     const lineMat = basicMat('#d9b44f');
     for (const x of [-70.6, -68.6, -66.6]) addBox(scene, lineMat, x, 0.031, -32.0, 0.08, 0.012, 3.5, 0, 0, 0, false, false);
     // hand-painted DAAK stencil on the yard floor
@@ -383,6 +397,7 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
     addMesh(g, GEO.cyl, lam('#6b4f3b'), 0, 0.68, 0, 0.1, 0.1, 0.1, 0, 0, 0, false);
     // night-only glow and pool of light on the road
     const gp = shoulder(roadId, seg, t, side, 0.95 - 1.3);
+    lamps.push(new THREE.Vector3(gp.x,5.05,gp.z));
     addGlow(nightGroup, gp.x + pos.nx * 0.0, 5.05, gp.z, 2.1, 'rgba(255,215,150,0.95)', 'rgba(255,150,60,0)', 0.6);
     const pool = new THREE.Mesh(GEO.plane, new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
     pool.rotation.x = -Math.PI / 2;
@@ -489,16 +504,17 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
   const setNight = (night: boolean) => {
     if (night === isNight) return;
     isNight = night;
+    wet.value=Number(night);
     if (isNight) {
       activeDir.copy(moonDir);
       sun.color.set('#9fb6ff');
-      sun.intensity = 0.48;
+      sun.intensity = 0.67;
       hemi.color.set('#42588a');
       hemi.groundColor.set('#3a2d24');
       hemi.intensity = 0.58;
       ambient.color.set('#4a5a86');
       ambient.intensity = 0.34;
-      (scene.fog as THREE.Fog).color.set('#0e172a');
+      (scene.fog as THREE.Fog).color.set('#243248');
       (scene.fog as THREE.Fog).near = 32;
       (scene.fog as THREE.Fog).far = 185;
       skyUniforms.topColor.value.set('#061226');
@@ -543,6 +559,12 @@ export function buildWorld(scene: THREE.Scene): WorldHandles {
   };
 
   const update = (dt: number, time: number, focusX: number, focusZ: number) => {
+    if(isNight){
+      rain?.(time,focusX,focusZ);
+      const distance=(p:THREE.Vector3)=>(p.x-focusX)**2+(p.z-focusZ)**2;
+      lamps.sort((a,b)=>distance(a)-distance(b));
+      nearestLamps.forEach((v,i)=>v.copy(lamps[i]));
+    }
     // sun follows the player so shadows stay crisp around them
     sun.position.set(focusX + activeDir.x * 72, activeDir.y * 72, focusZ + activeDir.z * 72);
     sun.target.position.set(focusX, 0, focusZ);

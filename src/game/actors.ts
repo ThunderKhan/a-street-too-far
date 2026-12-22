@@ -540,6 +540,13 @@ function buildSeatedRider(paint: ScooterPaint, withBag: boolean, lookOverride?: 
     addMesh(backpack, GEO.box, uniqueLam('#d9661f'), 0, 0.32, 0.0, 0.56, 0.07, 0.42, 0, 0, 0.015, true);
     addMesh(backpack, GEO.box, lam('#3a2a21'), 0, 0.33, -0.199, 0.5, 0.035, 0.02, 0, 0, 0, false);
     addMesh(backpack, GEO.box, lam('#f3e2c0'), 0, -0.17, -0.201, 0.55, 0.045, 0.02, 0, 0, 0, false);
+    // Bound seams, lid clasps and reflective tabs on the insulated box.
+    for(const side of [-1,1]){
+      addMesh(backpack,GEO.box,black,side*.251,0,-.205,.024,.61,.022);
+      addMesh(backpack,GEO.box,black,side*.176,.251,-.219,.052,.116,.026);
+      addMesh(backpack,GEO.box,cream,side*.176,.242,-.235,.032,.024,.012);
+      addMesh(backpack,GEO.box,cream,side*.176,-.261,-.21,.115,.024,.02);
+    }
     // side pockets
     for (const s of [-1, 1]) addMesh(backpack, GEO.box, lam('#d96822'), s * 0.282, -0.04, 0.0, 0.035, 0.3, 0.28, 0, 0, 0, false);
     // straps
@@ -664,9 +671,16 @@ function buildScooterBase(paint: ScooterPaint): ScooterBase {
   addMesh(bob, GEO.sph, bodyMat, 0, 0.98, 0.51, 0.19, 0.14, 0.13, 0, 0, 0, true);
   addMesh(bob, GEO.cyl, panelMat, 0, 1.045, 0.47, 0.065, 0.035, 0.065, 0.4, 0, 0, false);
 
+  // Curved fairing, steel grab rail and inset rear lamp.
+  for(const side of [-1,1]){
+    addMesh(bob,GEO.sph,bodyMat,side*.182,.606,-.45,.115,.17,.36);
+    addMesh(bob,GEO.cyl,chrome,side*.206,.805,-.61,.014,.44,.014,1.42,0,0);
+  }
+  addMesh(bob,GEO.cyl,chrome,0,.84,-.825,.016,.43,.016,0,0,Math.PI/2);
+  addMesh(bob,GEO.box,dark,0,.695,-.861,.285,.13,.058);
   // tail lamp and registration plate
-  addMesh(bob, GEO.box, tailMat, 0, 0.7, -0.8, 0.18, 0.085, 0.055, 0, 0, 0, false);
-  const glow = addMesh(bob, GEO.plane, tailGlowMat, 0, 0.7, -0.84, 0.5, 0.36, 1, 0, Math.PI, 0, false);
+  addMesh(bob, GEO.box, tailMat, 0, 0.7, -0.897, 0.235, 0.085, 0.055, 0, 0, 0, false);
+  const glow = addMesh(bob, GEO.plane, tailGlowMat, 0, 0.7, -0.935, 0.5, 0.36, 1, 0, Math.PI, 0, false);
   glow.renderOrder = 3;
   for (const s of [-1, 1]) addMesh(bob, GEO.sph, basicMat('#ffb23e'), s * 0.21, 0.67, -0.77, 0.04, 0.03, 0.035, 0, 0, 0, false);
   const plateTex = textPlate('MH 12 DQ 0421', '#f2e7c9', '#2f2a24', { w: 384, h: 128, border: '#2f2a24', weight: 800, marks: '1' });

@@ -19,6 +19,7 @@ const SESSION_SEED=townSeedFromURL(typeof window==='undefined'?null:window.locat
 const CONSENT_KEY='astreettoofar.live-clues.v1';
 let memoryConsent:boolean|undefined;
 export function liveCluesEnabled(){
+  if(typeof location!=='undefined'&&location.protocol==='file:')return false;
   if(memoryConsent!==undefined)return memoryConsent;
   try {return typeof window!=='undefined'&&window.localStorage.getItem(CONSENT_KEY)==='yes';}catch{return false;}
 }

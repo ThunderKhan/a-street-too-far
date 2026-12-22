@@ -233,9 +233,6 @@ function Hud({ engine, snapshot, touch }: { engine: GameEngine; snapshot: GameSn
           <span className="timer-label">{timerLabel}</span>
         </div>
         {!touch && <HudFeed snapshot={snapshot} />}
-        {!touch && d?.objectiveKind === 'pickup' && snapshot.phase === 'playing' && snapshot.player.speedNorm < 0.02 && (
-          <div className="hud-starttip">At the counter, press <kbd>E</kbd> to collect.</div>
-        )}
       </div>
 
       <div className="hud-top-right">
@@ -260,7 +257,7 @@ function Hud({ engine, snapshot, touch }: { engine: GameEngine; snapshot: GameSn
           <span className="boost-key"><kbd>SHIFT</kbd></span>
         </div>
         {!touch && (
-          <div className="key-hints">
+          <div className="key-hints" hidden={snapshot.player.speedNorm > .05}>
             <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</span><span><kbd>Space</kbd> skid</span><span><kbd>H</kbd> horn</span><span><kbd>Q</kbd> phone</span><span><kbd>E</kbd> interact</span><span><kbd>M</kbd> map</span>
           </div>
         )}
@@ -271,7 +268,7 @@ function Hud({ engine, snapshot, touch }: { engine: GameEngine; snapshot: GameSn
           <div className={`package-chip ${d?.hasPackage ? 'is-loaded' : ''}`}><i /> {d?.hasPackage ? '1 parcel · DAAK bag' : 'Parcel at the counter'}</div>
           <div className="hud-buttons">
             <button className="hud-btn" onMouseDown={stopFocus} onClick={() => engine.togglePhone()} aria-label="Open phone (Q)">
-              <span className="hud-btn-icon">☎</span><span><b>PHONE</b><i><kbd>Q</kbd> customer</i></span>
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span><b>PHONE</b><i><kbd>Q</kbd> customer</i></span>
               {snapshot.phone.unread > 0 && <span className="hud-badge">{snapshot.phone.unread}</span>}
             </button>
             <button className={`hud-btn hud-btn-e ${d?.hasPackage ? 'is-ready' : ''}`} onMouseDown={stopFocus} onClick={() => engine.interact()} aria-label="Interact (E)">

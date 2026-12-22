@@ -53,3 +53,12 @@ assert.equal(received.mode,'nomap');assert.equal(received.noMapOverride,true);as
 assert.ok(mod.beatsChallenge({distance:83.1,calls:9,time:99},engine.challengeRef));assert.ok(!mod.beatsChallenge({distance:83.3,calls:1,time:9},engine.challengeRef));
 assert.ok(mod.beatsChallenge({distance:83.2,calls:2,time:99},engine.challengeRef));assert.ok(!mod.beatsChallenge({distance:83.2,calls:3,time:11.8},engine.challengeRef));
 console.log('PASS: No Map challenge encode/decode/start preserves rules, route distance first, then calls, then active time.');
+
+// Traffic can brake inside the rider's collision radius at the bazaar crossing.
+const crossing=Object.create(GameEngine.prototype);
+Object.assign(crossing,{veh:{x:-60,z:-2},traffic:[{x:-60,z:-1,radius:.85}],mission:null});
+assert.equal(crossing.canStand(-60,-2),false,'overlap is not a safe recovery point');
+assert.equal(crossing.canStand(-60,-1.95),false,'cannot push farther inside traffic');
+assert.equal(crossing.canStand(-60,-2.05),true,'rider can reverse out of overlap');
+crossing.veh.z=-2.42;
+assert.equal(crossing.canStand(-60,-2.38),false,'cannot enter traffic from outside');

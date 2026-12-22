@@ -89,6 +89,8 @@ export class AudioEngine {
   private tKids = 5;
   private tUtensils = 9;
   private windGain!: GainNode;
+  private rainBed!: GainNode;
+  private spray!: GainNode;
   private trafficGain!: GainNode;
   private birdsBed!: GainNode;
   private nightTime = false;
@@ -293,6 +295,8 @@ export class AudioEngine {
       return g;
     };
     this.windGain = mkNoise('lowpass', 320, 0.25, 0.018);
+    this.rainBed = mkNoise("bandpass", 3200, .48, 0);
+    this.spray = mkNoise("bandpass", 1450, .72, 0);
     this.trafficGain = mkNoise('lowpass', 190, 0.35, 0.012);
     this.birdsBed = mkNoise('bandpass', 4600, 0.8, 0.008);
     // slow wind/phrase modulation
@@ -449,6 +453,10 @@ export class AudioEngine {
     this.skidGain.gain.setTargetAtTime(vol * Math.min(0.2, vehicle.skid * 0.2), now, 0.04);
 
     // ambient beds
+    // Smooth gusts above the engine, with a separate tyre wash that fades at rest.
+    const rain = amb.night ? .024 + .004 * Math.sin(now * .83) + .003 * Math.sin(now * 1.41) : 0;
+    this.rainBed.gain.setTargetAtTime(rain, now, .46);
+    this.spray.gain.setTargetAtTime(amb.night ? vol * sp * (.043 + .024 * vehicle.skid) : 0, now, .11);
     this.trafficGain.gain.setTargetAtTime(0.007 + amb.commerce * 0.018 + sp * 0.004, now, 0.4);
     this.windGain.gain.setTargetAtTime(amb.night ? 0.012 : 0.02 + (1 - amb.commerce) * 0.008, now, 0.5);
     this.birdsBed.gain.setTargetAtTime((amb.night ? 0.001 : 0.003 + (1 - amb.commerce) * 0.008), now, 0.8);

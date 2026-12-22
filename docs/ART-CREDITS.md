@@ -2,7 +2,7 @@
 
 | File | Provenance | Runtime use |
 | --- | --- | --- |
-| `public/assets/title-street.png` | Original project-specific generated illustration of a courier in a lamplit, rainy street, selected for this game. | Source image for the title art. |
+| `public/assets/title-street.png` | Original project-specific generated illustration of a courier resting outside the DAAK depot after rain, selected for this game. | Source image for the title art. |
 | `public/assets/title-street.webp` | Optimized derivative of the project title illustration. | Play-menu background. |
 | `public/art/mohalla-panels.webp` | Project-specific generated facade illustration, arranged as a four-panel atlas. | Original facade dressing on procedural street buildings; not the source of the authoritative landmark facts. |
 | `public/assets/dispatch-riders.webp` | Optimized derivative of an original generated cast portrait strip. | The three character choices in the dispatch form. |

@@ -34,3 +34,17 @@ The checked-in Vite adapter serves the same-origin customer API for both local d
 `npm test` runs offline checks. Browser acceptance requires Chromium: install via `npx playwright install chromium` and use the browser scripts in `package.json`. All tests use fictional addresses; a successful local or mocked turn is not a real provider test. See [resource references](docs/RESOURCE_INDEX.md) and [third-party development skill licenses](.agents/skills/SOURCE.md).
 
 For the live-provider rehearsal, see [Live clues: configuration and proof](docs/16.LIVE-CLUES.MD). Art sources are listed in [the asset credits](docs/ART-CREDITS.md).
+
+### Hosted Groq checks
+
+In the Vercel project, set server environment variables for the intended deployment and redeploy.
+
+- Set `CUSTOMER_AI_PROVIDER=groq`, `GROQ_API_KEY` and `GROQ_MODEL` (for example `openai/gpt-oss-20b` if available to your account).
+- Set both Upstash REST values from `.env.example` and your daily call limit, or confirm an independently enforced provider hard cap as described there.
+- Open `/api/customer`. Expect `configured: true`, `provider: "groq"` and `budgetConfigured: true`. These check configuration only. GET deliberately reports `live: false` and consumes no requests on the provider.
+- Choose **Enable live AI clues** before a solo shift and ask a question by phone. Check the provider attribution on the reply. Local play and two-person keyboard play still work without credentials.
+
+### Portable offline build
+
+With Node 24, run `npm ci`, `npm run build`, then `node scripts/export-offline.mjs`.
+Open `dist/A-Street-Too-Far.html` directly in a WebGL 2 browser. It includes the menu, textures, portraits and local clue logic. Use the hosted version for live clues and public challenge links.

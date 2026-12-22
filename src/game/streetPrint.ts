@@ -3,7 +3,24 @@ import * as THREE from 'three';
 export function streetPrint(m:THREE.MeshLambertMaterial) {
   if(m.transparent)return m;
   m.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.vertexShader="varying vec3 paintPosition;\n"+shader.vertexShader.replace('#include <project_vertex>',`
+      vec4 pointOnWall=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        pointOnWall=instanceMatrix*pointOnWall;
+      #endif
+      paintPosition=(modelMatrix*pointOnWall).xyz;
+      #include <project_vertex>`);
+    shader.fragmentShader="varying vec3 paintPosition;\n"+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      // Plaster joints and a rain-stained base, in metres across instanced walls.
+      vec3 n=abs(inverseTransformDirection(normal,viewMatrix));
+      vec2 uvWall=vec2(n.x>n.z?paintPosition.z:paintPosition.x,paintPosition.y);
+      vec2 grid=uvWall*vec2(.82,1.33);
+      vec2 seam=abs(fract(grid+.5)-.5);
+      vec2 aa=max(fwidth(grid),vec2(.001));
+      vec2 line=1.-smoothstep(vec2(.0),aa+.008,seam);
+      float stain=1.-smoothstep(.12,.82,paintPosition.y+.07*sin(uvWall.x*7.));
+      float nearby=1.-smoothstep(12.,42.,length(vViewPosition));
+      outgoingLight*=1.-nearby*(1.-n.y)*(.17*max(line.x,line.y)+.27*stain);
       float faceTone = dot(outgoingLight, vec3(.2126,.7152,.0722));
       float inkL = sqrt(max(faceTone, .0001));
       float band = floor(inkL * 7.0 + .5) / 7.0;
@@ -12,7 +29,7 @@ export function streetPrint(m:THREE.MeshLambertMaterial) {
       outgoingLight = mix(outgoingLight * vec3(.47,.55,.59),outgoingLight,smoothstep(.025,.14,profile));
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=>'astf-street-print-v1'; return m;
+  m.customProgramCacheKey=()=>'astf-street-print-v2'; return m;
 }
 /** Batch only static, solid built-world props. Animated residents, flags, trees, day/night windows,
  * parcels, lights and authored signs keep their independent identity. Whole batches remain frustum culled. */

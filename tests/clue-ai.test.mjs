@@ -139,3 +139,13 @@ test('serverless cannot opt out of shared hard cap by flipping the single-instan
   const down=createClueHandler(shared,async(url)=>{assert.equal(url,shared.UPSTASH_REDIS_REST_URL);attempts++;return new Response('',{status:503});});
   assert.equal((await invoke(down,req(body()))).code,503);assert.equal(attempts,1);
 });
+
+test('Groq deployment probe distinguishes missing budget without calling the provider', async()=>{
+  let calls=0;
+  for(const cap of ['0','1']){
+    const handler=createClueHandler({...mockEnv,VERCEL:'1',CUSTOMER_AI_PROVIDER_HARD_CAP:cap},()=>{calls++;throw Error()});
+    const {data}=await invoke(handler,{method:'GET'});
+    assert.deepEqual(data,{ok:true,configured:true,live:false,provider:'groq',budgetConfigured:cap==='1'});
+  }
+  assert.equal(calls,0);
+});

@@ -1,3 +1,4 @@
+import { InkPass } from './monsoon';
 import * as THREE from 'three';
 import { decideCourierRoute, resetCourierConversation } from './roleAI';
 import { advanceCourier, gateCandidates, shortGateClues, streetRoute, UNIFORMS, type RoleView, type RoleCamera, type PlayerRole, type CourierStage } from './customerRide';
@@ -287,6 +288,7 @@ export class GameEngine {
   private cameraChoice: RoleCamera = 'third';
   private readonly renderPreference=typeof location==='undefined'?'auto':(new URLSearchParams(location.search).get('quality')||'auto');
   private lowDetail=this.renderPreference==='low';
+  private ink?: InkPass;
   private slowFrames=0;
   private readonly reducedMotion=typeof window!=='undefined'&&!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   private readonly hidden = () => { if (document.hidden && this.phase === 'playing') this.pauseGame(); };
@@ -1072,6 +1074,7 @@ export class GameEngine {
     this.audio.dispose();
     for (const b of this.bubbles) { b.material.dispose(); b.texture.dispose(); }
     this.bubbles = [];
+    this.ink?.dispose();
     this.renderer.dispose();
     if (this.canvas.parentElement === this.container) this.container.removeChild(this.canvas);
     this.listeners.clear();
@@ -1450,7 +1453,10 @@ export class GameEngine {
     }
     if (withTraffic) {
       for (const a of this.traffic) {
-        if (dist2(x, z, a.x, a.z) < a.radius + 0.55) return false;
+        // A braking auto can enter our clearance circle. Allow only motion
+        // away from it until separated, without accepting this as a safe pose.
+        const next = dist2(x,z,a.x,a.z);
+        if (next < a.radius + .55 && next <= dist2(this.veh.x,this.veh.z,a.x,a.z)) return false;
       }
     }
     return true;
@@ -1973,7 +1979,7 @@ export class GameEngine {
     if (!this.mapOpen && !this.deliveryAnim) {
       if (!m.hasPackage) {
         const d = dist2(this.veh.x, this.veh.z, HUB.pickupPoint.x, HUB.pickupPoint.z);
-        if (d <= HUB.pickupRadius) { label = 'E  ·  PICK UP PARCEL'; key = 'pickup_hot'; px = HUB.pickupPoint.x; py = 2.05; pz = HUB.pickupPoint.z; show = true; }
+        if (d <= HUB.pickupRadius) { this.marker.visible = false; return; }
         else if (d <= HUB.pickupRadius + 5.5) { label = 'DAAK PARCEL COUNTER'; key = 'pickup_cold'; px = HUB.pickupPoint.x; py = 2.05; pz = HUB.pickupPoint.z; show = true; }
       }
       if (!show && m.hasPackage && this.customerPresent(m)) {
@@ -1993,7 +1999,7 @@ export class GameEngine {
       if (!tex) { tex = makeMarkerTexture(label.replace('  ·  ', ' · ')); this.markerTextures.set(key, tex); }
       this.markerMaterial.map = tex;
       this.markerMaterial.needsUpdate = true;
-      this.marker.scale.set(2.7, scaleY, 1);
+      this.marker.scale.set(1.85, scaleY * .69, 1);
     }
     this.marker.position.set(px, py + Math.sin(this.simTime * 2.6) * 0.06, pz);
     this.marker.visible = true;
@@ -2537,9 +2543,9 @@ export class GameEngine {
     const fx = Math.sin(v.heading); const fz = Math.cos(v.heading);
     const lookAhead = this.phase === 'playing' ? clamp(1.4 + Math.abs(v.speed) * 0.15, 1.4, 3.0) : 1.4;
     const elev = this.cameraMode === 'elevated';
-    const dist = elev ? 16.5 * this.orbitZoom : 6.55 * this.orbitZoom;
+    const dist = elev ? 16.5 * this.orbitZoom : 5.65 * this.orbitZoom;
     const height = elev ? 13.2 + this.orbitPitch * 2.4 : 2.55 + this.orbitPitch * 2.55;
-    const lookY = elev ? 0.75 : 1.2;
+    const lookY = elev ? 0.75 : 1.53;
     outLook.set(v.x + fx * lookAhead, lookY, v.z + fz * lookAhead);
     const px = v.x - Math.sin(a) * dist;
     const pz = v.z - Math.cos(a) * dist;
@@ -2787,7 +2793,10 @@ export class GameEngine {
       this.updateCamera(dt);
       this.updateAudio(dt);
     }
-    this.renderer.render(this.scene, this.camera);
+    if (this.lowDetail || !this.renderer.extensions.has("EXT_color_buffer_float")) {
+      this.ink?.dispose(); this.ink=undefined;
+      this.renderer.render(this.scene,this.camera);
+    } else (this.ink ??= new InkPass()).draw(this.renderer,this.scene,this.camera);
     if (now - this.lastEmit > (this.phase === 'playing' ? 110 : 380)) {
       this.lastEmit = now;
       this.emitNow();

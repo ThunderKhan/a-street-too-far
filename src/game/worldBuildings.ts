@@ -569,9 +569,26 @@ export function createStandardBuilding(def: BDef, env: Env): THREE.Group {
       xs.forEach((x, i) => addFrontWindow(g, env, x, y, frontZ + 0.02, 0.95, 1.28, def.shutterColor, frameColor, def.trim, windowIsLit(def.id, f, i)));
     }
   }
+  // Service elevations face the depot and alleys. No entrance paint or clue signs here.
+  const rear = new THREE.Group();
+  rear.rotation.y=Math.PI;
+  g.add(rear);
+  const pipe=lam('#545956');
+  addBox(rear,pipe,w*.42,roofY/2,d/2+.08,.10,roofY,.10);
+  for(let level=0;level<def.floors;level++){
+    const y=plinth+level*fh;
+    addBox(rear,trimMat,0,y+.08,d/2+.04,w,.15,.12);
+    for(const x of [-w*.24,w*.16]){
+      addBox(rear,pipe,x,y+1.64,d/2+.04,1.39,1.32,.10);
+      addBox(rear,lam('#345462'),x,y+1.64,d/2+.10,1.21,1.16,.04);
+      addBox(rear,pipe,x,y+1.64,d/2+.14,.055,1.18,.05);
+      addBox(rear,trimMat,x,y+.94,d/2+.12,1.55,.10,.24);
+      addBox(rear,trimMat,x,y+2.36,d/2+.19,1.61,.09,.43);
+    }
+  }
   // side windows on the side walls
   for (let f = 0; f < def.floors; f++) {
-    if (f === 0 && def.shopType) continue;
+
     const y = plinth + f * fh + 1.7;
     for (const s of [-1, 1]) {
       addSideWindow(g, env, s, s * w / 2, y, -d * 0.16, windowIsLit(def.id, f, 7 + s), frameColor, def.trim);

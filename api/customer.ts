@@ -78,23 +78,27 @@ function safeOutput(raw:unknown,scene:ClueScene,msg:string):ClueDecision|null{
 }
 // With multiple production instances use an atomic deployment-wide quota; never promise a per-process counter is global.
 const quotaScript="local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],172800) end; return n";
+// Readiness never consumes quota or contacts the provider.
+function budgetConfigured(e:Env){
+  const url=e.UPSTASH_REDIS_REST_URL, token=e.UPSTASH_REDIS_REST_TOKEN;
+  if(url||token) return !!url && !!token && /^https:\/\/[a-z0-9.-]+\.upstash\.io\/?$/i.test(url);
+  const scaled=e.VERCEL==='1'||e.VERCEL_ENV==='preview'||e.VERCEL_ENV==='production'||e.NETLIFY==='true'||!!e.AWS_LAMBDA_FUNCTION_NAME||!!e.K_SERVICE;
+  return e.CUSTOMER_AI_PROVIDER_HARD_CAP==='1'||(!scaled&&(e.NODE_ENV!=='production'||e.CUSTOMER_AI_SINGLE_INSTANCE==='1'));
+}
 async function budget(e:Env,t:number,f:typeof fetch,signal:AbortSignal){
   const cap=capped(e,'CUSTOMER_AI_DAILY_LIMIT',80,2000),url=e.UPSTASH_REDIS_REST_URL,token=e.UPSTASH_REDIS_REST_TOKEN;
   if(url||token){if(!url||!token||!/^https:\/\/[a-z0-9.-]+\.upstash\.io\/?$/i.test(url))return false;
     const response=await f(url,{method:'POST',signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(['EVAL',quotaScript,'1','street:ai:'+new Date(t).toISOString().slice(0,10)])});
     const j=await boundedJson(response,1024);return typeof j.result==='number'&&j.result<=cap;
   }
-  // For a scaled deployment, configure the above limiter OR explicitly confirm the provider has a hard limit.
-  const scaled=e.VERCEL==='1'||e.VERCEL_ENV==='preview'||e.VERCEL_ENV==='production'||e.NETLIFY==='true'||!!e.AWS_LAMBDA_FUNCTION_NAME||!!e.K_SERVICE;
-  const single=e.CUSTOMER_AI_SINGLE_INSTANCE==='1'&&!scaled;
-  if((scaled||e.NODE_ENV==='production')&&!single&&e.CUSTOMER_AI_PROVIDER_HARD_CAP!=='1')return false;
+  if (!budgetConfigured(e)) return false;
   return grant('global',t,cap,86400000);
 }
 export function createClueHandler(e:Env,fn:typeof fetch=fetch,clock:()=>number=now){
   return async(req:Req,res:Res):Promise<void>=>{
     res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');const ch=provider(e);
     const answer=(n:number,x:unknown)=>{res.status(n);res.json(x);};
-    if(req.method==='GET'){answer(200,{ok:true,configured:!!ch,live:false,provider:ch?.name??null});return;}
+    if(req.method==='GET'){answer(200,{ok:true,configured:!!ch,live:false,provider:ch?.name??null,...(ch?{budgetConfigured:budgetConfigured(e)}:{})});return;}
     if(req.method!=='POST'){res.setHeader('Allow','GET, POST');answer(405,{ok:false,error:'method'});return;}
     if(!sameOrigin(req)||!/^application\/json(?:;|$)/i.test(h(req,'content-type'))){answer(403,{ok:false,error:'origin_or_type'});return;}
     if(Number(h(req,'content-length'))>MAX_BODY){answer(413,{ok:false,error:'size'});return;}

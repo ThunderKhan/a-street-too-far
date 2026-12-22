@@ -70,11 +70,17 @@ try {
     const pts=state.route;
     assert.ok(pts.length>=3);
     const delay=Number(process.env.STREET_POLL_MS)||110;
+    let reverseUntil=0;
     let i=0,stall=0,last={x:state.x,z:state.z},stable=0;
     const until=Date.now()+Number(process.env.STREET_TIMEOUT_MS||540000);
     while(Date.now()<until){
       state=await info();
       if(state.phase==='receipt')break;
+      if(state.sim<reverseUntil){
+        await keys(['s']);
+        await page.waitForTimeout(delay);
+        continue;
+      }
       // Waypoint following chooses normal steering and throttle. Never teleport,
       // set position, grant a parcel, freeze NPCs or invoke handoff internals.
       const final=i===pts.length-1, goal=final ? state.customer : pts[i],dx=goal.x-state.x,dz=goal.z-state.z,d=Math.hypot(dx,dz);
@@ -91,7 +97,11 @@ try {
         await keys(k);
       }
       if(Math.hypot(state.x-last.x,state.z-last.z)<0.035)stall++;else {last={x:state.x,z:state.z};stall=0;}
-      if(stall===36)report('STALLED',{x:state.x,z:state.z,h:state.h,speed:state.s,i,goal,phase:state.phase});
+      if(stall===12 && Math.abs(state.s)<.1 && d>3){
+        report('Backing out of traffic',{x:state.x,z:state.z,i});
+        reverseUntil=state.sim+.83;
+        stall=0;
+      }
       await page.waitForTimeout(delay);
     }
     await keys([]);state=await info();assert.equal(state.phase,'receipt','No receipt after actual keyboard route. Last pose '+JSON.stringify({x:state.x,z:state.z,h:state.h,i,goal:pts[i]}));

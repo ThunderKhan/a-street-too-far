@@ -70,3 +70,34 @@
 @media(pointer:coarse) and (max-width:1100px){.ast-toolbar button{min-height:44px;min-width:44px}.ast-main-option{min-height:44px}}
 @media(pointer:coarse) and (orientation:portrait) and (max-width:1100px){.hud.hud-touch .hud-top-left,.hud.hud-touch .hud-top-center{top:55px}.hud.hud-touch .hud-top-right{top:110px}}
 @media(pointer:coarse) and (max-height:520px) and (orientation:landscape){.hud.hud-touch .hud-top-right{top:53px}}
+
+/* Monsoon depot */
+.depot-weather{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ast-cinema .ast-menu-rail{background:linear-gradient(90deg,#060e17ed,#060e17a6 68%,transparent);border:0;box-shadow:none}
+.ast-cinema .ast-menu-logo h1{font:800 clamp(42px,min(5.5vw,10vh),97px)/.83 "Baloo 2",sans-serif;text-transform:uppercase;letter-spacing:-.05em;white-space:nowrap;transform:rotate(-4deg) skew(-6deg);text-shadow:2px 4px #111821,4px 6px #111821}
+.ast-cinema .ast-menu-logo h1 em{font:inherit;color:#ffb647}
+.ast-cinema .ast-rail-foot{border:0;font:500 12px/1.4 var(--ast-face);letter-spacing:normal;color:#efdfbe;text-shadow:1px 1px 3px black}
+.ast-cinema .ast-main-option{font:800 clamp(17px,1.7vw,26px)/1.2 "Baloo 2",sans-serif;letter-spacing:.01em;text-shadow:1px 2px 3px #040a11}
+.ast-cinema .ast-lamp-bloom{background:radial-gradient(ellipse at 75% 11%,#ffab4977,transparent 10%)}
+.ast-cinema .ast-window-light{background:radial-gradient(ellipse at 85% 38%,#ffbf604d,transparent 15%)}
+.depot-wait{position:absolute;inset:0;display:grid;place-content:end center;padding:8vh;background:linear-gradient(transparent 50%,#040910ef);color:ivory;font:700 20px "Baloo 2",sans-serif}
+.depot-wait:after{content:"";height:3px;background:#ffb647;transform-origin:left;animation:dispatching 1.1s ease-in-out infinite alternate}
+@keyframes dispatching{from{transform:scaleX(.12)}}
+@media(prefers-reduced-motion:reduce){.depot-wait:after{animation:none}}
+@media(max-width:650px){
+  .ast-cinema .ast-menu-logo h1{font-size:min(9vw,8vh)}
+  .ast-cinema .ast-main-option{font-size:15px;gap:4px}
+  .ast-cinema .ast-still{background-position:50% center}
+  .ast-cinema .ast-menu-rail{background:linear-gradient(90deg,#060e17ed,#060e17bd 62%,transparent)}
+}
+@media(max-height:650px){.ast-cinema .ast-dialog{padding:12px 20px}.ast-cinema .ast-dialog h2{font-size:31px;margin-block:6px}}
+@media(max-height:440px){.ast-cinema .ast-rail-foot{display:none}.ast-cinema .ast-main-option{min-height:33px;padding:6px 0}}
+.hud .key-hints[hidden]{display:none}
+.hud .slip-card{background:#101b22ed;color:#fff2d6;border:0;border-left:4px solid #ffb346;transform:none;box-shadow:0 2px 5px #09162140}
+.hud .slip-card :is(.slip-address,.slip-customer,.slip-landmark,.slip-objective,.slip-quote){color:#fff6e4}
+.hud .slip-card :is(.slip-title,.slip-customer span){color:#ccd6d7}
+.hud .slip-card .slip-top{color:#ffc358}
+.hud .slip-objective,.hud .slip-top{border-color:#ffffff3b;border-style:solid;border-width:1px 0 0}
+.hud .slip-top{border-width:0 0 1px}
+.hud .objective-dot{animation:none}
+.hud .map-card,.hud .timer-badge,.hud .hud-btn{transform:none;box-shadow:0 2px 0 #101b22}

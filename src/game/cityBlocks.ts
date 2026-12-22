@@ -14,6 +14,7 @@ export function buildCityBlocks(scene:THREE.Scene,env:Env) {
   const lots:Facade[]=TOWN_BLOCKS.map(b=>({p:b.p,floors:b.floors,color:b.color,tile:b.tile,accent:b.gateHex,tanks:b.tanks,sign:b.sign,number:b.number}));
   const reserved=Object.values(PLACEMENTS).map(p=>({x:p.x,z:p.z,r:Math.hypot(p.w,p.d)*.5+1.5}));
   for (const lm of LANDMARK_LIST) reserved.push({x:lm.position.x,z:lm.position.z,r:['tower','school','venue','temple','site','market','hub'].includes(lm.type)?16:6});
+  const lights:THREE.Matrix4[]=[];
   const boxes:Transform[]=[], tanks:Transform[]=[], panes:THREE.Matrix4[][]=[[],[],[],[]];
   const v=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   function orient(p:Placement,x:number,y:number,z:number,w:number,h:number,d:number,yaw=0){
@@ -45,6 +46,19 @@ export function buildCityBlocks(scene:THREE.Scene,env:Env) {
     const add=(x:number,y:number,z:number,sx:number,sy:number,sz:number,c:string)=>boxes.push({p:orient(p,x,y,z,sx,sy,sz),c:new THREE.Color(c)});
     // Orthogonal ink ribbons, overhanging coping and inset glass make the silhouettes readable from a moving camera.
     add(0,height*.5,0,w,height,d,f.color);
+    // Service windows, sills and sunshades wrap the non-shop elevations.
+    for(let k=0;k<f.floors;k++){
+      const y=k*3.03+1.64;
+      for(const side of [-1,1]){
+        add(w*side*.5,y,0,.13,1.45,d*.61,ink);
+        add((w*.5+.08)*side,y,0,.05,1.28,d*.57,glass);
+        add((w*.5+.11)*side,y,0,.06,1.28,.095,ink);
+        add((w*.5+.11)*side,y-.75,0,.25,.12,d*.65,'#d5c8ac');
+        add(w*.23*side,y,-front,1.53,1.30,.12,ink);
+        add(w*.23*side,y,-front-.08,1.37,1.14,.055,glass);
+      }
+      if(k && (k+f.tile)%2)lights.push(orient(p,0,y-.54,front+.17,(w-.83)*.31,1.42,.03));
+    }
     add(0,.28,0,w+.14,.56,d+.14,'#626463');
     add(0,height+.06,0,w+.30,.16,d+.3,ink);
     add(0,height+.22,0,w+.23,.20,d+.22,'#ded1b1');
@@ -69,6 +83,8 @@ export function buildCityBlocks(scene:THREE.Scene,env:Env) {
     }else panes[f.tile].push(orient(p,0,1.4,front+.29,w-.85,2.1,1));
     add(0,2.72,front+.38,w+.35,.17,.95,f.accent);
     add(0,2.62,front+.8,w+.35,.12,.11,ink);
+    for(let i=0;i<9;i+=2)add((i-4)*w/9,2.81,front+.38,w/9,.025,.89,'#efe1bb');
+    lights.push(orient(p,0,2.59,front+.54,w*.69,.045,.065));
     if(f.sign){
       const g=new THREE.Group();g.position.set(p.x,0,p.z);g.rotation.y=p.yaw;scene.add(g);
       addSignBoard(g,textPlate(f.sign, '#166c69','#ffefc5',{w:640,h:128,border:'#202c31'}),0,3.32,front+.2,w-.4,.70,ink);
@@ -88,6 +104,9 @@ export function buildCityBlocks(scene:THREE.Scene,env:Env) {
     const mesh=new THREE.InstancedMesh(geo,paint,set.length);set.forEach(({p,c},i)=>{mesh.setMatrixAt(i,p);mesh.setColorAt(i,c);});mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();scene.add(mesh);
   };
   batches(GEO.box,boxes);batches(new THREE.CylinderGeometry(.5,.52,1,10),tanks);
+  const lit=new THREE.InstancedMesh(GEO.box,env.nightWindowsMat,lights.length);
+  lights.forEach((matrix,i)=>lit.setMatrixAt(i,matrix));
+  env.nightGroup.add(lit);
   const img=new Image();img.onload=()=>{
     const base=new THREE.Texture(img);base.colorSpace=THREE.SRGBColorSpace;base.needsUpdate=true;
     panes.forEach((arr,index)=>{
