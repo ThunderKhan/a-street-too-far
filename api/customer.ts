@@ -11,7 +11,6 @@ type Memory={seen:number;last:number;calls:number[];busy:boolean;role:Speaker;se
 const windows=new Map<string,number[]>(), runs=new Map<string,Memory>();
 const TTL=12*60_000, MAX_BODY=8192;
 const now=()=>Date.now();
-function capped(env:Env,k:string,d:number,upper:number){const n=Number(env[k]);return Number.isSafeInteger(n)&&n>0?Math.min(n,upper):d;}
 function provider(e:Env):Choice|null{
   // A supplied key alone must not select an unverified, retired or paid default.
   // Model IDs and account eligibility change independently of this game.
@@ -76,29 +75,12 @@ function safeOutput(raw:unknown,scene:ClueScene,msg:string):ClueDecision|null{
   }
   return d;
 }
-// With multiple production instances use an atomic deployment-wide quota; never promise a per-process counter is global.
-const quotaScript="local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],172800) end; return n";
-// Readiness never consumes quota or contacts the provider.
-function budgetConfigured(e:Env){
-  const url=e.UPSTASH_REDIS_REST_URL, token=e.UPSTASH_REDIS_REST_TOKEN;
-  if(url||token) return !!url && !!token && /^https:\/\/[a-z0-9.-]+\.upstash\.io\/?$/i.test(url);
-  const scaled=e.VERCEL==='1'||e.VERCEL_ENV==='preview'||e.VERCEL_ENV==='production'||e.NETLIFY==='true'||!!e.AWS_LAMBDA_FUNCTION_NAME||!!e.K_SERVICE;
-  return e.CUSTOMER_AI_PROVIDER_HARD_CAP==='1'||(!scaled&&(e.NODE_ENV!=='production'||e.CUSTOMER_AI_SINGLE_INSTANCE==='1'));
-}
-async function budget(e:Env,t:number,f:typeof fetch,signal:AbortSignal){
-  const cap=capped(e,'CUSTOMER_AI_DAILY_LIMIT',80,2000),url=e.UPSTASH_REDIS_REST_URL,token=e.UPSTASH_REDIS_REST_TOKEN;
-  if(url||token){if(!url||!token||!/^https:\/\/[a-z0-9.-]+\.upstash\.io\/?$/i.test(url))return false;
-    const response=await f(url,{method:'POST',signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(['EVAL',quotaScript,'1','street:ai:'+new Date(t).toISOString().slice(0,10)])});
-    const j=await boundedJson(response,1024);return typeof j.result==='number'&&j.result<=cap;
-  }
-  if (!budgetConfigured(e)) return false;
-  return grant('global',t,cap,86400000);
-}
+// Provider quotas remain enforced upstream; no application daily cap.
 export function createClueHandler(e:Env,fn:typeof fetch=fetch,clock:()=>number=now){
   return async(req:Req,res:Res):Promise<void>=>{
     res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');const ch=provider(e);
     const answer=(n:number,x:unknown)=>{res.status(n);res.json(x);};
-    if(req.method==='GET'){answer(200,{ok:true,configured:!!ch,live:false,provider:ch?.name??null,...(ch?{budgetConfigured:budgetConfigured(e)}:{})});return;}
+    if(req.method==='GET'){answer(200,{ok:true,configured:!!ch,live:false,provider:ch?.name??null,...(ch?{budgetConfigured:true}:{})});return;}
     if(req.method!=='POST'){res.setHeader('Allow','GET, POST');answer(405,{ok:false,error:'method'});return;}
     if(!sameOrigin(req)||!/^application\/json(?:;|$)/i.test(h(req,'content-type'))){answer(403,{ok:false,error:'origin_or_type'});return;}
     if(Number(h(req,'content-length'))>MAX_BODY){answer(413,{ok:false,error:'size'});return;}
@@ -114,7 +96,6 @@ export function createClueHandler(e:Env,fn:typeof fetch=fetch,clock:()=>number=n
     s.seen=t;s.last=q.turn;s.busy=true;s.calls.push(t);
     let expired=false;const ctrl=new AbortController();const timer=setTimeout(()=>{expired=true;ctrl.abort();},4300);
     try{
-      if(!await budget(e,t,fn,ctrl.signal)){answer(429,{ok:false,error:'daily_budget'});return;}
       const detail={role:q.scene.role,language:'en',customerHome:q.scene.target,candidates:facts(q.scene),previous:s.traces.slice(-4),observation:q.message,riderShare:q.riderShare};
       const raw=await infer(ch,detail,fn,ctrl.signal),d=safeOutput(raw,q.scene,q.message);
       if(!d){answer(502,{ok:false,error:'ungrounded_reply'});return;}
