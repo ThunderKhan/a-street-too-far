@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+.vercel/
+*.local
+*.log
+
+# Also ignore a shared local dependency directory when linked as a symlink.
+node_modules

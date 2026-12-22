@@ -1,0 +1,44 @@
+{
+  "name": "a-street-too-far",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:audio": "node --experimental-strip-types --test scripts/test-audio.mjs",
+    "test": "node --experimental-strip-types --test \"scripts/test-*.mjs\" \"tests/*.test.mjs\"",
+    "check:host": "node scripts/check-host.mjs",
+    "check:play": "node scripts/check-play.mjs",
+    "test:browser": "node scripts/check-play.mjs && node scripts/check-play.mjs --couch && node scripts/acceptance-customer.mjs && node scripts/acceptance-clue-attribution.mjs && node scripts/check-sound.mjs",
+    "test:couch": "node scripts/check-play.mjs --couch",
+    "check:sound": "node scripts/check-sound.mjs"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "clsx": "2.1.1",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "tailwind-merge": "3.4.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.17",
+    "@types/node": "22.19.17",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "^0.180.0",
+    "@vitejs/plugin-react": "5.1.1",
+    "playwright": "^1.55.0",
+    "tailwindcss": "4.1.17",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "vite-plugin-singlefile": "2.3.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}
