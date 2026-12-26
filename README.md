@@ -48,3 +48,29 @@ In the Vercel project, set server environment variables for the intended deploym
 
 With Node 24, run `npm ci`, `npm run build`, then `node scripts/export-offline.mjs`.
 Open `dist/A-Street-Too-Far.html` directly in a WebGL 2 browser. It includes the menu, textures, portraits and local clue logic. Use the hosted version for live clues and public challenge links.
+
+### Optional local phone controls
+
+A rider can steer from a phone. In **A friend** play, the resident can send a clue without reaching over the rider. Both watch the same computer. Either player can keep using the keyboard.
+
+Use Node 24 and a separate, clean [Controller+ SDK](https://github.com/controller-plus/sdk) v0.40.4 checkout. After the regular `npm ci`, run these commands from the game directory:
+
+```sh
+git clone --depth 1 --branch v0.40.4 https://github.com/controller-plus/sdk.git ../sdk
+git -C ../sdk rev-parse HEAD
+# Expect 6576f93d770b32155411834ddc157269d927481c
+npm ci --prefix ../sdk --omit=dev --ignore-scripts --no-audit --no-fund
+npm run build:phones
+node scripts/phones.mjs ../sdk 192.168.1.20
+```
+
+Replace the example IP with the computer's private IPv4 address on trusted Wi-Fi. Omit it for testing on the same computer only. Open `http://127.0.0.1:49509/` on the computer. This local preview serves `dist/phones` with the usual same-origin customer handler. Keep the server running.
+
+1. Select **Phone controls**, then **Connect**. Scan the code on the computer with each phone's camera. Open the link in the browser and skip the name. No app or account is needed. This local host issues QR invitations only.
+2. Choose **P1 Rider** or **P2 Resident** on each phone. Match the number and colour with the computer. Tap **Done**. Pick **Solo ride** or **Ride together** on P1. With a keyboard rider, use **Start shift → A friend → Share one screen → Ride with a friend**. Joining never changes the shift.
+3. Drag the wheel and slide the pedals. Hold − to reverse or + for the handbrake. Use **Interact** to collect or deliver. **Call** numbers the quick questions in screen order. **Select** opens tools including recovery. **Start** pauses. After pickup in shared play, P2 can send a landmark, facade, street detail or wave.
+4. Reopen **Phone controls** from pause or the receipt. A dropped phone has five minutes to return in the same tab. **Remove** releases its seat and changes the QR. **Disconnect all**, returning to the hub or closing the game ends pairing. Stop the preview with Ctrl+C.
+
+Only **Connect** loads the local SDK host module (`/sdk/src/relay-host.mjs`) and requests a room from the loopback preview. The SDK's Node `ControllerHost` serves the browser controller at `/join` and relays controls through `/ws` on the chosen address, port 49510. HTTP and WebSockets on that network are unencrypted. Keep invitations private. The local host handles session IDs, optional names, connection status, inputs and per-seat control screens. Clues are selected by number. No address, conversation, answer or score is sent to phones. There is no public relay, peer negotiation or usage reporting. The phone server supplies an empty telemetry module. The separate live AI choice is unchanged.
+
+The SDK stays in its checkout under the [Controller+ SDK Integration License 0.1](https://github.com/controller-plus/sdk/blob/6576f93d770b32155411834ddc157269d927481c/LICENSE.md), also served at `/sdk/LICENSE.md`. Keep its notices with any copies. For regular play or the portable export use `npm run build` as above. Neither needs the SDK.

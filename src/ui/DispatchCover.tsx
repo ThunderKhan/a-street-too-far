@@ -34,7 +34,7 @@ export function DispatchDialog({label,close,children}:{label:string;close:()=>vo
   },[]);
   return <div className="ast-veil" onPointerDown={e=>{if(e.target===e.currentTarget)close();}}><div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className={label==="Choose your role"?"ast-dialog crew":"ast-dialog"}><div className="ast-dialog-rail"><span>DAAK / SHANTI NAGAR</span><button onClick={close} aria-label="Close dialog">Close ×</button></div>{children}</div></div>;
 }
-export function DispatchCover({engine,snapshot,settings,modes,friendRoom,prepare}:{prepare:()=>void;engine:GameEngine|null;snapshot:GameSnapshot|null;settings:ReactNode;modes:ReactNode;friendRoom?:ReactNode}){
+export function DispatchCover({engine,snapshot,settings,modes,friendRoom,prepare,phones}:{phones?:()=>void;prepare:()=>void;engine:GameEngine|null;snapshot:GameSnapshot|null;settings:ReactNode;modes:ReactNode;friendRoom?:ReactNode}){
   const [panel,setPanel]=useState<'crew'|'settings'|'modes'|'guide'|'credits'|null>(null);
   const [seat,setSeat]=useState<Seat>('rider'), [person,setPerson]=useState(identity),[friendKind,setFriendKind]=useState<'couch'|'challenge'>('couch');const formId=useId();
   const [queued,setQueued]=useState(false);
@@ -63,6 +63,7 @@ export function DispatchCover({engine,snapshot,settings,modes,friendRoom,prepare
       <nav className="ast-title-options" aria-label="Main menu" onKeyDown={e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));const i=buttons.indexOf(document.activeElement as HTMLButtonElement);e.preventDefault();buttons[(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus()}}>
         {menuButton(0,hasInvite?'Open challenge':'Start shift',()=>change(hasInvite?'friend':'rider'))}
         {menuButton(1,'Continue',()=>{if(!engine){setSeat('rider');setPanel('crew');setQueued(true);prepare();return}const saved=identity();engine.setPlayerCharacter({...saved,name:saved.name||RIDERS.find(r=>r.id===saved.avatar)!.name});engine.startShift('career')},!(snapshot?snapshot.progress.deliveries>0:savedCareer),'Continue from your last completed career delivery')}
+        {phones && menuButton(4,'Phone controls',phones)}
         {menuButton(2,'Settings',openSettings)}{menuButton(3,'Credits',()=>setPanel('credits'))}
       </nav>
       <footer className="ast-rail-foot">Shanti Nagar · {TOWN.label}</footer>
@@ -71,7 +72,7 @@ export function DispatchCover({engine,snapshot,settings,modes,friendRoom,prepare
     {panel && !queued && <DispatchDialog label={panel==='crew'?'Choose your role':panel==='guide'?'How to play':panel==='settings'?'Garage and settings':panel==='credits'?'Credits':'Shifts'} close={()=>{setPanel(null);setQueued(false)}}>
       {panel==='crew'&&<><h2>Choose your role</h2>
       <div className="ast-seats" aria-label="Play role">{tab('rider','The rider','Find the right door')}{tab('customer','The customer','Guide the rider')}{tab('friend','A friend','Share a delivery')}</div>
-      {seat==='friend' && <div className="ast-friend-kind" role="group" aria-label="Friend play style"><button type="button" aria-pressed={friendKind==='couch'} onClick={()=>setFriendKind('couch')}>Share one keyboard</button><button type="button" aria-pressed={friendKind==='challenge'} onClick={()=>setFriendKind('challenge')}>Send a challenge</button></div>}
+      {seat==='friend' && <div className="ast-friend-kind" role="group" aria-label="Friend play style"><button type="button" aria-pressed={friendKind==='couch'} onClick={()=>setFriendKind('couch')}>{phones?'Share one screen':'Share one keyboard'}</button><button type="button" aria-pressed={friendKind==='challenge'} onClick={()=>setFriendKind('challenge')}>Send a challenge</button></div>}
       <form onSubmit={e=>{e.preventDefault();start()}}><div className="ast-profile"><label htmlFor={formId}>Your street name<input id={formId} value={person.name} onChange={e=>setPerson({...person,name:e.target.value.slice(0,24)})} maxLength={24} placeholder={RIDERS.find(r=>r.id===person.avatar)?.name} autoComplete="off"/></label>
       <fieldset><legend>Character</legend><div className="ast-avatars">{RIDERS.map(r=><button key={r.id} type="button" title={r.name} aria-label={r.name+' character'} aria-pressed={person.avatar===r.id} onClick={()=>setPerson({...person,avatar:r.id})}><Portrait id={r.id} size={64}/><small>{r.name}</small></button>)}</div></fieldset></div>
       <p className="ast-role-note">{seat==='rider'?'The map gets you to the street. Call the customer to find the door.':seat==='customer'?'You know the house. Describe its landmarks and help an AI rider reach your gate.':friendKind==='couch'?'Two people, one screen. One rides while the other describes the neighbourhood and waves from the door.':snapshot?.incomingChallenge?'An invitation arrived. Take the same delivery and compare results.':'Ride the daily order, then send its receipt link. Your friend plays the same job on their own device, in their own time.'}</p>

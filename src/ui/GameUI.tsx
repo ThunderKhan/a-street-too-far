@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSPro
 import type { GameEngine } from '../game/engine';
 import type { ChatMsg } from '../game/agent';
 import type { GameSnapshot, ReceiptData } from '../game/gameTypes';
-import { MODE_INFO, fmtClock, fmtSeconds } from '../game/gameTypes';
+import { MODE_INFO, RIDER_PROMPTS, fmtClock, fmtSeconds } from '../game/gameTypes';
 import { MapSvg, RouteMapSvg } from './MapSvg';
 import { downloadReceiptImage } from './receiptImage';
 import { DispatchCover, readIdentity } from './DispatchCover';
 import { ClueConsent, CustomerConsole, StreetTools } from './StreetTools';
 import { CouchPanel } from '../friend/CouchPanel';
+import { PhoneDesk } from '../phones/PhoneDesk';
 import './dispatch.css';
 
 /* ------------------------------------------------------------------ */
@@ -378,7 +379,7 @@ function PhonePanel({ engine, snapshot }: { engine: GameEngine; snapshot: GameSn
         <div ref={endRef} />
       </div>
       <div className="quick-grid">
-        {(resident?engine.roleView().clues.slice(0,3):['What’s parked outside?', 'How many water tanks?', 'Can you wave?']).map((q) => (
+        {(resident?engine.roleView().clues.slice(0,3):RIDER_PROMPTS).map((q) => (
           <button key={q} className="quick-chip" disabled={pending} onMouseDown={stopFocus} onClick={() => send(q)}>{q}</button>
         ))}
       </div>
@@ -435,7 +436,7 @@ function MapOverlay({ engine, snapshot }: { engine: GameEngine; snapshot: GameSn
 /* Pause                                                                */
 /* ------------------------------------------------------------------ */
 
-function PauseSheet({ engine, snapshot }: { engine: GameEngine; snapshot: GameSnapshot }) {
+function PauseSheet({ engine, snapshot, phones }: { phones?:()=>void; engine: GameEngine; snapshot: GameSnapshot }) {
   return (
     <div className="overlay-veil overlay-pause">
       <div className="paper sheet pause-sheet">
@@ -448,6 +449,7 @@ function PauseSheet({ engine, snapshot }: { engine: GameEngine; snapshot: GameSn
           <button className="btn-paper" onMouseDown={stopFocus} onClick={() => engine.restartMission()}>RESTART DELIVERY</button>
           <button className="btn-paper" onMouseDown={stopFocus} onClick={() => engine.returnToTitle()}>BACK TO DAAK HUB</button>
         </div>
+        {phones && <button className="btn-paper" onClick={phones}>Phone controls</button>}
         <SettingsBody engine={engine} snapshot={snapshot} showClose={false} />
       </div>
     </div>
@@ -458,7 +460,7 @@ function PauseSheet({ engine, snapshot }: { engine: GameEngine; snapshot: GameSn
 /* Receipt                                                              */
 /* ------------------------------------------------------------------ */
 
-function ReceiptModal({ engine, receipt }: { engine: GameEngine; receipt: ReceiptData }) {
+function ReceiptModal({ engine, receipt, phones }: { phones?:()=>void; engine: GameEngine; receipt: ReceiptData }) {
   const [copied, setCopied] = useState(false);
   const [linkShown, setLinkShown] = useState(false);
   const [download, setDownload] = useState<'idle' | 'ok' | 'fail'>('idle');
@@ -581,6 +583,7 @@ function ReceiptModal({ engine, receipt }: { engine: GameEngine; receipt: Receip
           )}
           <button className="btn-paper" onMouseDown={stopFocus} onClick={handleDownload}>{download === 'ok' ? 'IMAGE DOWNLOADED ✓' : download === 'fail' ? 'DOWNLOAD FAILED — TRY AGAIN' : 'DOWNLOAD RECEIPT'}</button>
           <button className="btn-paper ghost" onMouseDown={stopFocus} onClick={() => engine.returnToTitle()}>BACK TO HUB</button>
+          {phones && <button className="btn-paper" onClick={phones}>Phone controls</button>}
           {linkShown && link && (
             <div className="copy-row">
               <input className="link-input" readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Challenge link" />
@@ -603,11 +606,15 @@ const emptySnapshot = () => null;
 function GameUI({ engine,prepare }: { engine: GameEngine | null; prepare:()=>void }) {
   const snapshot = useSyncExternalStore(engine?.subscribe ?? emptySubscribe, engine?.getSnapshot ?? emptySnapshot, engine?.getSnapshot ?? emptySnapshot);
   const touch = useMemo(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches && window.matchMedia('(max-width: 1100px)').matches, []);
-  if(!engine || !snapshot || snapshot.phase==='title')return <><DispatchCover prepare={prepare} engine={engine} snapshot={snapshot} settings={engine && snapshot?<SettingsBody engine={engine} snapshot={snapshot} showClose={false}/>:<p role="status">Opening the garage…</p>} modes={engine && snapshot?<ModesPanel engine={engine} snapshot={snapshot} onClose={()=>{}}/>:<p role="status">Opening the depot…</p>}/>{engine&&<CouchPanel engine={engine}/>}</>;
+  const [pairing,setPairing] = useState(false);
+  const phones = import.meta.env.MODE==='phones' && !snapshot?.challengeActive && engine?.roleView().role!=='customer' ? ()=>setPairing(true) : undefined;
+  const desk = phones && <PhoneDesk engine={engine} prepare={prepare} open={pairing} dismiss={()=>setPairing(false)}/>;
+  if(!engine || !snapshot || snapshot.phase==='title')return <>{desk}<DispatchCover phones={phones} prepare={prepare} engine={engine} snapshot={snapshot} settings={engine && snapshot?<SettingsBody engine={engine} snapshot={snapshot} showClose={false}/>:<p role="status">Opening the garage…</p>} modes={engine && snapshot?<ModesPanel engine={engine} snapshot={snapshot} onClose={()=>{}}/>:<p role="status">Opening the depot…</p>}/>{engine&&<CouchPanel engine={engine}/>}</>;
   const inGame=true;
   const customer=engine.roleView().role==='customer';
   return (
     <>
+      {desk}
       {inGame && !customer && snapshot.phase !== 'receipt' && <Hud engine={engine} snapshot={snapshot} touch={touch} />}
       {snapshot.phase==='playing' && !snapshot.mapOpen && !snapshot.phone.open && <StreetTools engine={engine}/>}
       {snapshot.phase==='playing' && customer && !snapshot.phone.open && <CustomerConsole engine={engine} pending={snapshot.phone.pending}/>}
@@ -615,8 +622,8 @@ function GameUI({ engine,prepare }: { engine: GameEngine | null; prepare:()=>voi
       {snapshot.phase === 'playing' && touch && !snapshot.mapOpen && !snapshot.phone.open && <TouchControls engine={engine} snapshot={snapshot} customer={customer} />}
       {snapshot.phase === 'playing' && snapshot.phone.open && <PhonePanel engine={engine} snapshot={snapshot} />}
       {snapshot.phase === 'playing' && snapshot.mapOpen && <MapOverlay engine={engine} snapshot={snapshot} />}
-      {snapshot.phase === 'paused' && <PauseSheet engine={engine} snapshot={snapshot} />}
-      {snapshot.phase === 'receipt' && snapshot.receipt && <ReceiptModal engine={engine} receipt={snapshot.receipt} />}
+      {snapshot.phase === 'paused' && <PauseSheet phones={phones} engine={engine} snapshot={snapshot} />}
+      {snapshot.phase === 'receipt' && snapshot.receipt && <ReceiptModal phones={phones} engine={engine} receipt={snapshot.receipt} />}
     </>
   );
 }

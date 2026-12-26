@@ -5,6 +5,8 @@ export type GameMode = 'career' | 'rush' | 'daily' | 'nomap';
 export type Phase = 'title' | 'playing' | 'paused' | 'receipt';
 export type TimerKind = 'par' | 'rush';
 
+export const RIDER_PROMPTS = ['What’s parked outside?', 'How many water tanks?', 'Can you wave?'] as const;
+
 export const QUICK_QUESTIONS = [
   'What can you see outside?',
   'What colour is your gate?',

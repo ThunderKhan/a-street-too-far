@@ -64,7 +64,7 @@ export function CouchPanel({ engine }: {engine: GameEngine}) {
   const card = engine.getPartnerCard();
   return <aside className="couch-card" aria-label="Local co-op resident controls">
     <button type="button" className="couch-head" aria-expanded={expanded} onClick={() => setExpanded(x=>!x)}>
-      <span className="couch-player">P2</span><span>Resident desk <small>Same keyboard</small></span>
+      <span className="couch-player">P2</span><span>Resident desk <small>{import.meta.env.MODE==='phones'?'Shared screen':'Same keyboard'}</small></span>
       <span className="couch-chevron" aria-hidden>{expanded ? '⌃' : '⌄'}</span>
     </button>
     {expanded && <div className="couch-body">
