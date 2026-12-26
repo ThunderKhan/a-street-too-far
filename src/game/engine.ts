@@ -879,6 +879,12 @@ export class GameEngine {
       .catch(() => this.onAgentReply(serial, this.fallbackAgentReply(m)));
   }
 
+  // Independent of keyboard and on-screen holds, including when a controller leaves.
+  private wheel: { steer: number; gas: number; brake: number; reverse: boolean; handbrake: boolean } | null = null;
+  setWheel(input: GameEngine['wheel']): void {
+    this.wheel = input;
+  }
+
   setVirtualControl(name: 'forward' | 'back' | 'left' | 'right' | 'brake', on: boolean): void {
     if (this.phase !== 'playing') return;
     if (name === 'forward') this.keys.touchForward = on;
@@ -1336,6 +1342,7 @@ export class GameEngine {
   /* ================================================================ */
 
   private clearKeys(clearTouch = true): void {
+    this.wheel = null;
     this.keys.forward = false; this.keys.back = false; this.keys.left = false; this.keys.right = false; this.keys.handbrake = false;
     if (clearTouch) {
       this.keys.touchForward = false; this.keys.touchBack = false; this.keys.touchLeft = false; this.keys.touchRight = false; this.keys.touchBrake = false;
@@ -1481,11 +1488,13 @@ export class GameEngine {
     if (!m) return;
     const k = this.keys;
     const controllable = !this.mapOpen && !this.typing && !this.deliveryAnim;
-    const wantFwd = controllable && (k.forward || k.touchForward);
-    const wantBack = controllable && (k.back || k.touchBack);
+    const wheel = controllable ? this.wheel : null;
+    const gas = controllable && (k.forward || k.touchForward) ? 1 : wheel?.gas ?? 0;
+    const wantFwd = gas > 0;
+    const wantBack = controllable && (k.back || k.touchBack || wheel?.reverse);
     const wantLeft = controllable && (k.left || k.touchLeft);
     const wantRight = controllable && (k.right || k.touchRight);
-    const wantBrake = controllable && (k.handbrake || k.touchBrake);
+    const wantBrake = controllable && (k.handbrake || k.touchBrake || wheel?.handbrake);
     const v = this.veh;
     const poth = this.rideTuning;
     const boost = v.boostTime > 0 && v.boostCooldown > 0;
@@ -1495,8 +1504,8 @@ export class GameEngine {
     let speed = v.speed;
 
     if (wantFwd) {
-      if (speed < -0.25) speed += 15 * dt;
-      else speed += accel * dt * (1 - Math.max(0, speed) / top * 0.55);
+      if (speed < -0.25) speed += 15 * gas * dt;
+      else speed += accel * gas * dt * (1 - Math.max(0, speed) / top * 0.55);
     }
     if (wantBack) {
       if (speed > 0.3) speed -= 15.5 * dt;
@@ -1506,11 +1515,12 @@ export class GameEngine {
       const dec = (1.7 + Math.abs(speed) * 0.28 + v.rough * 0.9) * dt;
       speed -= Math.sign(speed) * Math.min(Math.abs(speed), dec);
     }
-    if (wantBrake) speed -= Math.sign(speed) * Math.min(Math.abs(speed), 10.5 * dt);
+    const braking = wantBrake ? 1 : wheel?.brake ?? 0;
+    if (braking) speed -= Math.sign(speed) * Math.min(Math.abs(speed), 10.5 * braking * dt);
     if (this.deliveryAnim) speed -= Math.sign(speed) * Math.min(Math.abs(speed), 24 * dt);
     speed = clamp(speed, -4.2, top);
 
-    const steerIn = (wantLeft ? 1 : 0) - (wantRight ? 1 : 0);
+    const steerIn = wantLeft || wantRight ? Number(wantLeft) - Number(wantRight) : -(wheel?.steer ?? 0);
     v.steer += (steerIn - v.steer) * (1 - Math.exp(-dt * 9));
     const maxSteer = 0.62 * (1 + (poth >= 4 ? 0.08 : 0)) * (1 + handbrakeF * 0.4);
     const steerAngle = v.steer * maxSteer * (1 / (1 + Math.abs(speed) * 0.105));
@@ -1538,8 +1548,8 @@ export class GameEngine {
     }
     if (res !== 'blocked') v.speed = clamp(speed, -4.2, top);
     v.skid += ((handbrakeF > 0.5 && Math.abs(v.speed) > 3.5 ? 1 : 0) - v.skid) * (1 - Math.exp(-dt * 8));
-    v.brakeAmount += ((wantBack ? 1 : 0) * (v.speed > 0.2 ? 1 : 0) + (handbrakeF > 0.5 ? 0.8 : 0) - v.brakeAmount) * (1 - Math.exp(-dt * 10));
-    v.throttleAmount += ((wantFwd ? 1 : 0) - v.throttleAmount) * (1 - Math.exp(-dt * 7));
+    v.brakeAmount += ((wantBack ? 1 : 0) * (v.speed > 0.2 ? 1 : 0) + braking * 0.8 - v.brakeAmount) * (1 - Math.exp(-dt * 10));
+    v.throttleAmount += (gas - v.throttleAmount) * (1 - Math.exp(-dt * 7));
     v.accelSmooth += (((v.speed - this.lastSpeedForAccel) / dt) - v.accelSmooth) * (1 - Math.exp(-dt * 6));
     this.lastSpeedForAccel = v.speed;
     v.boostTime = Math.max(0, v.boostTime - dt);
